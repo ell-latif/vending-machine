@@ -1,0 +1,2 @@
+default_fqbn: esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=160,FlashMode=qio,FlashSize=4M,PartitionScheme=default,DebugLevel=none,EraseFlash=none
+default_port: COM13

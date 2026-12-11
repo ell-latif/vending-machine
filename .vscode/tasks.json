@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Upload layar P4",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/kiosk-server/kiosk-p4/upload.ps1"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Monitor kiosk P4 (COM13)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/kiosk-server/kiosk-p4/monitor.ps1"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Monitor flow COM12",
+      "type": "shell",
+      "command": "${env:LOCALAPPDATA}\\arduino-cli\\arduino-cli.exe",
+      "args": [
+        "monitor",
+        "-p",
+        "COM12",
+        "--config",
+        "baudrate=115200",
+        "--config",
+        "dtr=off",
+        "--config",
+        "rts=off"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

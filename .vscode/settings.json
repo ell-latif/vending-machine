@@ -1,0 +1,7 @@
+{
+  "arduino.port": "COM13",
+  "arduino.monitor.port": "COM13",
+  "arduino.monitor.baudRate": 115200,
+  "nifty.arduino.baudRate": 115200,
+  "terminal.integrated.defaultProfile.windows": "PowerShell"
+}

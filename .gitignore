@@ -1,0 +1,17 @@
+preview/settings.json
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/.cxx/
+*.iml
+.DS_Store
+website/data/*.db
+website/data/*.zip
+.tools/
+kompak-fun/iklan/rahasia.php
+kompak-fun/api/paket.php
+kiosk-server/kiosk-p4/build-last.log
+kiosk-ui/build/
+esp/kiosk-p4/build/

@@ -1,0 +1,1262 @@
+openapi: 3.0.3
+info:
+  title: Insaf Vending - API untuk kiosk
+  version: "0.1.0-draft"
+  description: |
+    Kontrak API antara aplikasi kiosk (layar sentuh mesin isi ulang air) dan backend
+    Laravel app.insaf.id. Disusun 2026-11-16 dari kode di repo ini
+    (routes/api.php, AuthController.php, AndroidController.php, WinpayController.php,
+    AppServiceProvider.php). Versi manusia: api-contract.md. Langkah flowchart: ../flowchart.html.
+
+    Setiap operasi punya `x-status`:
+    - `existing`: sudah ada, tidak diubah. Skema mengikuti kode apa adanya (termasuk salah eja).
+    - `modify`: sudah ada, perlu perubahan. Field usulan ditandai `x-status: new` di level properti.
+    - `new`: belum ada, usulan.
+
+    `x-kiosk-step` merujuk nomor langkah di flowchart.html.
+
+    Aturan kepemilikan device (wajib untuk semua endpoint `/kiosk/*`): `id_device` harus milik user
+    pemilik token. Role 1/2 boleh semua device. Role 3/4 hanya `id_device` yang ada di
+    `user_devices` dengan `user_id` = user token. Selain itu → 403 `DeviceForbidden`.
+    `id_device` yang tidak ada di tabel `device` → 422.
+
+    Catatan umum dari kode:
+    - Tanpa `Accept: application/json`, request tanpa token valid di-redirect ke halaman login web
+      (route `login`, routes/auth.php:15), bukan 401 JSON. Kiosk wajib selalu mengirim header ini.
+    - Pesan validasi Laravel memakai `APP_LOCALE` (default `en`, config/app.php:81), jadi teks
+      error per field bisa Inggris atau Indonesia; jangan dicocokkan sebagai string.
+    - String kosong diubah menjadi null oleh middleware bawaan Laravel (ConvertEmptyStringsToNull).
+    - Zona waktu aplikasi Asia/Jakarta (config/app.php:68). Field Eloquent `created_at`/`updated_at`
+      diserialisasi ISO 8601 UTC (`...Z`); kolom yang dibaca lewat query builder tampil apa adanya
+      (`Y-m-d H:i:s`, WIB, tanpa zona).
+servers:
+  - url: https://app.insaf.id/api
+    description: Produksi
+tags:
+  - name: Auth
+  - name: Konfigurasi
+  - name: Pembayaran QRIS
+  - name: Transaksi
+  - name: Kiosk (baru)
+  - name: Tidak dipakai kiosk
+security:
+  - sanctum: []
+
+paths:
+  /login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login petugas, dapat token Sanctum 30 hari
+      x-status: existing
+      x-kiosk-step: "2.4-2.5"
+      x-source: "app/Http/Controllers/AuthController.php:45-110"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Tidak ada aturan validasi; field kosong/salah langsung berakhir 401.
+              properties:
+                email: { type: string, format: email, example: petugas@insaf.id }
+                password: { type: string, format: password, example: rahasia123 }
+              required: [email, password]
+      responses:
+        "200":
+          description: Login berhasil. Token baru dibuat setiap login (token lama tidak dicabut).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+              examples:
+                petugas:
+                  summary: Role 3/4 - allowDevice berupa ARRAY
+                  value:
+                    message: Login berhasil
+                    access_token: "12|Xk2pQ...plaintext"
+                    token_type: Bearer
+                    user:
+                      id: 7
+                      name: Budi
+                      email: petugas@insaf.id
+                      email_verified_at: null
+                      role: 4
+                      created_at: "2026-01-10T03:00:00.000000Z"
+                      updated_at: "2026-01-10T03:00:00.000000Z"
+                      deleted_at: null
+                      namaRole: Operator
+                    allowDevice:
+                      - { id_device: device001, status: allow, keterangan: null }
+                      - { id_device: device002, status: suspend, keterangan: Tunggakan sewa }
+                admin:
+                  summary: Role 1/2 - allowDevice berupa OBJEK tunggal
+                  value:
+                    message: Login berhasil
+                    access_token: "13|Ab9...plaintext"
+                    token_type: Bearer
+                    user: { id: 1, name: Admin, email: admin@insaf.id, role: 1, namaRole: Super Admin }
+                    allowDevice: { id_device: All, status: allow, keterangan: null }
+        "401":
+          description: Email tidak ada, user soft-deleted, atau password salah.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageOnly" }
+              example: { message: Login gagal }
+        "403":
+          description: Role selain 1-4.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleForbidden" }
+              example: { message: Login Gagal, ket: Forbidden }
+
+  /logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Hapus token yang sedang dipakai
+      x-status: existing
+      x-kiosk-step: "bagian 8 (Ganti petugas)"
+      x-source: "app/Http/Controllers/AuthController.php:112-116"
+      responses:
+        "200":
+          description: Token saat ini dihapus.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageOnly" }
+              example: { message: Logout berhasil }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /profile:
+    get:
+      tags: [Auth]
+      operationId: profile
+      summary: Profil user token + daftar device yang boleh dipakai
+      x-status: existing
+      x-kiosk-step: "2.7-2.8, proses latar C"
+      x-source: "app/Http/Controllers/AuthController.php:118-168"
+      responses:
+        "200":
+          description: Atribut user (tanpa password/remember_token) + namaRole + allowDevice, di level akar.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProfileResponse" }
+              example:
+                id: 7
+                name: Budi
+                email: petugas@insaf.id
+                email_verified_at: null
+                role: 4
+                created_at: "2026-01-10T03:00:00.000000Z"
+                updated_at: "2026-01-10T03:00:00.000000Z"
+                deleted_at: null
+                namaRole: Operator
+                allowDevice:
+                  - { id_device: device001, status: allow, keterangan: null }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403":
+          description: Role selain 1-4.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleForbidden" }
+              example: { message: Login Gagal, ket: Forbidden }
+
+  /CekInternet:
+    get:
+      tags: [Konfigurasi]
+      operationId: cekInternet
+      summary: Ping server (sekaligus cek token masih berlaku)
+      x-status: existing
+      x-kiosk-step: "2.6, 3.3"
+      x-source: "app/Http/Controllers/AndroidController.php:14-17"
+      description: Tidak mencatat apa pun di server. Status online dashboard nanti memakai /kiosk/heartbeat.
+      responses:
+        "200":
+          description: Server terjangkau dan token valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [sukses] }
+              example: { status: sukses }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /GetLastValue:
+    get:
+      tags: [Konfigurasi]
+      operationId: getLastValue
+      summary: Konfigurasi mesin (timer bilas, batas liter) + daftar paket ListVolume
+      x-status: modify
+      x-kiosk-step: "2.9, 3.8, proses latar C"
+      x-source: "app/Http/Controllers/AndroidController.php:31-86"
+      description: |
+        Setting diambil dari tabel `settings` baris `id_device` = mesin, fallback baris `all`.
+        Tidak memeriksa apakah id_device ada atau milik user token.
+        Usulan: tambah `value.timeNonaktif` dan `value.bilasAktif` (ditandai x-status new).
+      parameters:
+        - $ref: "#/components/parameters/IdDeviceQuery"
+      responses:
+        "200":
+          description: |
+            Sukses, ATAU error parameter (status "error" juga dikirim dengan HTTP 200).
+            Cek field `status`, bukan kode HTTP.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/GetLastValueResponse"
+                  - $ref: "#/components/schemas/StatusError"
+              examples:
+                sukses:
+                  value:
+                    status: sukses
+                    message: Sukse Ambil Data
+                    value:
+                      id_device: device001
+                      total_setpoint: 1240
+                      waktu_terakhir: "2026-11-16 08:41:12"
+                      jumlah_log: 98
+                      firtsTimeAktif: "5"
+                      secondTimeAktif: "5"
+                      BatasVolume: "5000"
+                      timeNonaktif: 3
+                      bilasAktif: true
+                    ListVolume:
+                      - { id: 1, litter: 19, price: 5000, keterangan: Galon 19 L, user_id: 1, created_at: "2026-01-10 10:00:00" }
+                      - { id: 2, litter: 5, price: 2000, keterangan: Jeriken 5 L, user_id: 1, created_at: "2026-01-10 10:00:00" }
+                parameterKurang:
+                  value: { status: error, message: Ada parameter yang Kurang }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /GetIklan:
+    get:
+      tags: [Konfigurasi]
+      operationId: getIklan
+      summary: Daftar file iklan global (perlu dibersihkan di klien)
+      x-status: existing
+      x-kiosk-step: "2.9, proses latar D"
+      x-source: "app/Http/Controllers/AndroidController.php:416-428"
+      description: |
+        BUG FORMAT: kolom `settings.iklan` disimpan dengan json_encode (ViewController.php:1271),
+        lalu GetIklan hanya membuang `[`, `]`, `'` dan spasi. Tanda kutip ganda dan backslash tetap ada,
+        sehingga tiap item (setelah JSON di-decode) berisi `"iklan\/x.jpg"` termasuk kutipnya.
+        Klien wajib membuang `"` dan `\`. Bila belum ada iklan, hasilnya `[""]`.
+        File diunduh dari `https://app.insaf.id/assesst/img/<item bersih>`.
+      responses:
+        "200":
+          description: Sukses (pesan `result` menyesatkan, dari kode apa adanya).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GetIklanResponse" }
+              examples:
+                adaIklan:
+                  summary: Isi persis di kabel (wire)
+                  value:
+                    status: sukses
+                    result: data berhasil dimasukkan ke database
+                    AdsList: ["\"iklan\\/1731740000_a1b2c3.jpg\"", "\"iklan\\/1731740100_d4e5f6.png\""]
+                kosong:
+                  value: { status: sukses, result: data berhasil dimasukkan ke database, AdsList: [""] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500":
+          description: Tidak ada baris settings `id_device = all` (akses properti pada null). Body error standar Laravel.
+
+  /generate-qris:
+    get:
+      tags: [Pembayaran QRIS]
+      operationId: generateQris
+      summary: Buat order + QR dinamis Winpay (berlaku 7 menit)
+      x-status: modify
+      x-kiosk-step: "3.4"
+      x-source: "app/Http/Controllers/WinpayController.php:38-175"
+      description: |
+        Saat ini harga datang dari klien (`totalPrice`). Usulan: kiosk mengirim `id_volume` + `qty`,
+        server menghitung `listvolume.price * qty`. `totalPrice` tetap diterima sementara; bila dikirim
+        bersama id_volume dan tidak cocok → 422. Tanpa id_volume → perilaku lama.
+        Urutan cek lama: totalPrice, id_device, user_id. id_device dan user_id tidak dicek kepemilikannya.
+        order_number = "INV-" + unix detik (bisa bentrok bila dua mesin generate di detik yang sama).
+      parameters:
+        - name: totalPrice
+          in: query
+          required: false
+          description: |
+            Lama: wajib, ditolak bila kosong atau < 100 (pesan menyebut 1000, kode memakai 100).
+            Usulan: opsional & deprecated; hanya dipakai untuk cek silang.
+          schema: { type: number, example: 10000 }
+        - $ref: "#/components/parameters/IdDeviceQuery"
+        - name: user_id
+          in: query
+          required: true
+          description: Petugas yang login. Disimpan ke orders.user_id tanpa validasi.
+          schema: { type: integer, example: 7 }
+        - name: id_volume
+          in: query
+          required: false
+          x-status: new
+          description: "Usulan: id baris listvolume (exists:listvolume,id). Wajib untuk kiosk."
+          schema: { type: integer, example: 1 }
+        - name: qty
+          in: query
+          required: false
+          x-status: new
+          description: "Usulan: jumlah galon/paket, integer >= 1. Wajib bila id_volume dikirim."
+          schema: { type: integer, minimum: 1, example: 2 }
+      responses:
+        "200":
+          description: Order tersimpan `pending`. Tampilkan `data.qrContent` (lihat jebakan qr_content).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenerateQrisResponse" }
+              example:
+                status: sukses
+                http_code: 200
+                data:
+                  responseCode: "2004700"
+                  responseMessage: Successful
+                  referenceNo: "45584"
+                  partnerReferenceNo: INV-1731740000
+                  qrContent: "00020101021226...6304ABCD"
+                  additionalInfo:
+                    contractId: ci7f3a9c2e-xxxx
+                    expiredAt: "2026-11-16T09:07:00+07:00"
+                order:
+                  order_number: INV-1731740000
+                  contractId: ci7f3a9c2e-xxxx
+                  id_device: device001
+                  user_id: "7"
+                  amount: "10000.00"
+                  amount_payment: null
+                  payment_status: pending
+                  qr_content: "00020101021226...6304ABCD"
+                  qr_url: null
+                  expiredAt: "2026-11-16 09:07:00"
+                  winpay_reference: "45584"
+                  id_volume: 1
+                  qty: 2
+                  updated_at: "2026-11-16T02:00:00.000000Z"
+                  created_at: "2026-11-16T02:00:00.000000Z"
+                  id: 321
+        "400":
+          description: Parameter lama kosong/salah (dicek berurutan).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QrisError" }
+              examples:
+                harga: { value: { status: ERROR, message: Harga tidak boleh kurang dari 1000 } }
+                device: { value: { status: ERROR, message: ID Device tidak boleh kosong } }
+                user: { value: { status: ERROR, message: User ID tidak boleh kosong } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422":
+          x-status: new
+          description: "Usulan: id_volume/qty tidak valid, atau totalPrice tidak cocok dengan harga server."
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/QrisValidationError"
+                  - $ref: "#/components/schemas/QrisPriceMismatch"
+              examples:
+                validasi:
+                  value: { status: ERROR, message: Validasi gagal, errors: { id_volume: ["The selected id volume is invalid."] } }
+                hargaBeda:
+                  value: { status: ERROR, message: totalPrice tidak cocok dengan harga server, expected_total: 10000 }
+        "500":
+          description: cURL ke Winpay gagal (timeout, DNS, dll.), atau exception lain.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CurlError" }
+              example: { error: "Could not resolve host: ..." }
+        default:
+          description: |
+            Winpay menjawab HTTP selain 200; kode status Winpay diteruskan apa adanya (mis. 400, 401, 409, 5xx).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WinpayUpstreamError" }
+              example: { status: ERROR, http_code: 401, response_raw: "{\"responseCode\":\"4014700\",\"responseMessage\":\"Unauthorized\"}" }
+
+  /CekPymentLokal:
+    get:
+      tags: [Pembayaran QRIS]
+      operationId: cekPymentLokal
+      summary: Status order dari database lokal (dipolling tiap 3 detik)
+      x-status: existing
+      x-kiosk-step: "3.6"
+      x-source: "app/Http/Controllers/WinpayController.php:489-513"
+      description: Tidak memanggil Winpay. Status berubah lewat callback Winpay. Tidak dicek kepemilikan order.
+      parameters:
+        - name: order_number
+          in: query
+          required: true
+          schema: { type: string, example: INV-1731740000 }
+      responses:
+        "200":
+          description: Order ditemukan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CekPymentLokalResponse" }
+              example:
+                status: sukses
+                data:
+                  order_number: INV-1731740000
+                  amount: "10000.00"
+                  qr_content: "00020101021226...6304ABCD"
+                  qr_url: null
+                  payment_status: success
+                  created_at: "2026-11-16T02:00:00.000000Z"
+                  expiredAt: "2026-11-16 09:07:00"
+        "400":
+          description: order_number kosong.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusError" }
+              example: { status: error, message: Order number is required }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404":
+          description: Order tidak ada.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusError" }
+              example: { status: error, message: Order not found }
+
+  /cek-payment:
+    get:
+      tags: [Pembayaran QRIS]
+      operationId: cekPayment
+      summary: Tanya status langsung ke Winpay (cadangan bila callback terlambat)
+      x-status: existing
+      x-kiosk-step: "3.6 (cadangan, bagian 4)"
+      x-source: "app/Http/Controllers/WinpayController.php:177-250"
+      description: |
+        Meneruskan query qr-mpm-query ke Winpay. Selalu HTTP 200 walau Winpay error; baca `http_code`
+        dan isi `data`. TIDAK memperbarui tabel orders.
+      parameters:
+        - name: ReferenceNo
+          in: query
+          required: true
+          description: order_number (partnerReferenceNo), mis. INV-1731740000.
+          schema: { type: string }
+        - name: contractId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Jawaban Winpay dibungkus apa adanya.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CekPaymentResponse" }
+              example: { http_code: 200, data: { responseCode: "2004700", latestTransactionStatus: "00" } }
+        "400":
+          description: Salah satu parameter kosong.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QrisError" }
+              example: { status: ERROR, message: ReferenceNo atau contractId tidak boleh kosong }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500":
+          description: cURL gagal.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CurlError" }
+
+  /PushLog2:
+    post:
+      tags: [Transaksi]
+      operationId: pushLog2
+      summary: Catat satu transaksi selesai ke log2 (waktu = jam server)
+      x-status: modify
+      x-kiosk-step: "3.12"
+      x-source: "app/Http/Controllers/AndroidController.php:229-280"
+      description: |
+        Usulan: tambah `client_txn_id` (UUID). Bila sudah ada di log2 → 200 `status: duplicate`, tanpa insert.
+        Server menerima null sementara (tablet lama); kiosk wajib mengirimnya.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushLog2Request" }
+            examples:
+              qris:
+                value:
+                  client_txn_id: 3f1c2b9e-8a41-4d7e-9c55-0b6f0d2a7e11
+                  id_device: device001
+                  user_id: 7
+                  totalLitter: 38
+                  totalGalon: 2
+                  totalHarga: 10000
+                  orderID: INV-1731740000
+                  contractID: ci7f3a9c2e-xxxx
+                  paymentMethod: QRIS|ONLINE
+              tunai:
+                value:
+                  client_txn_id: 9b0e4c1a-2f6d-4c3b-8e7a-5d1f2a3b4c5d
+                  id_device: device001
+                  user_id: 7
+                  totalLitter: 19
+                  totalGalon: 1
+                  totalHarga: 5000
+                  orderID: null
+                  contractID: null
+                  paymentMethod: OFFLINE
+      responses:
+        "200":
+          description: Tersimpan, duplikat (usulan), atau gagal insert (status error dengan HTTP 200).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/StatusSukses"
+                  - $ref: "#/components/schemas/DuplicateResponse"
+                  - $ref: "#/components/schemas/StatusError"
+              examples:
+                sukses: { value: { status: sukses, message: Data berhasil diinput } }
+                duplikat: { value: { status: duplicate, message: Transaksi sudah tercatat, client_txn_id: 3f1c2b9e-8a41-4d7e-9c55-0b6f0d2a7e11 } }
+                gagalInsert: { value: { status: error, message: Gagal Input Ke database } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /PushLogHistory:
+    post:
+      tags: [Transaksi]
+      operationId: pushLogHistory
+      summary: Kirim batch transaksi antrean offline ke log2 (waktu dari mesin)
+      x-status: modify
+      x-kiosk-step: "proses latar A"
+      x-source: "app/Http/Controllers/AndroidController.php:282-311"
+      description: |
+        Body adalah ARRAY JSON di level akar. Kode saat ini tanpa validasi: field wajib yang hilang
+        → 500 (Undefined array key); tanpa dedup, kiriman ulang menggandakan transaksi.
+        Usulan: validasi semua item (422), `paymentMethod` wajib, `client_txn_id` per item dengan dedup
+        terhadap log2 (kolom unik yang sama dengan PushLog2) dan di dalam batch.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              items: { $ref: "#/components/schemas/PushLogHistoryItem" }
+            example:
+              - client_txn_id: 9b0e4c1a-2f6d-4c3b-8e7a-5d1f2a3b4c5d
+                id_device: device001
+                id_user: 7
+                totalLitter: 19
+                totalGalon: 1
+                totalHarga: 5000
+                paymentMethod: OFFLINE
+                orderID: null
+                contractID: null
+                waktu: "2026-11-16 08:15:02"
+      responses:
+        "200":
+          description: Batch diproses.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushLogHistoryResponse" }
+              examples:
+                sekarang: { value: { status: sukses, jumlah_data: 3, message: Log berhasil disimpan } }
+                usulanSebagianDuplikat: { value: { status: sukses, jumlah_data: 2, duplicate: [9b0e4c1a-2f6d-4c3b-8e7a-5d1f2a3b4c5d], message: Log berhasil disimpan } }
+                usulanSemuaDuplikat: { value: { status: duplicate, jumlah_data: 0, duplicate: [9b0e4c1a-2f6d-4c3b-8e7a-5d1f2a3b4c5d], message: Semua transaksi sudah tercatat } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422":
+          description: |
+            Sekarang: body kosong → `{"message":"Data kosong"}`.
+            Usulan: item tidak valid → bentuk ValidationError dengan kunci `<index>.<field>`.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MessageOnly"
+                  - $ref: "#/components/schemas/ValidationError"
+              examples:
+                kosong: { value: { message: Data kosong } }
+                usulanValidasi: { value: { status: error, message: Validasi gagal, errors: { "0.paymentMethod": ["The 0.paymentMethod field is required."] } } }
+        "500":
+          description: Sekarang - item tanpa id_device/id_user/totalLitter/totalGalon/totalHarga/waktu, atau error DB. Seluruh batch gagal.
+
+  /kiosk/heartbeat:
+    post:
+      tags: [Kiosk (baru)]
+      operationId: kioskHeartbeat
+      summary: Tanda hidup mesin tiap 60 detik
+      x-status: new
+      x-kiosk-step: "proses latar B"
+      description: |
+        Server menyimpan `device.last_seen` (jam server, bukan sent_at) dan `device.app_version`.
+        Dashboard memakai last_seen untuk status online. Aturan kepemilikan device berlaku.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HeartbeatRequest" }
+            example:
+              id_device: device001
+              app_version: 1.0.0+12
+              operator_user_id: 7
+              printer_status: connected
+              queue_pending: 0
+              sent_at: "2026-11-16T09:00:00+07:00"
+      responses:
+        "200":
+          description: Tercatat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HeartbeatResponse" }
+              example: { status: ok, server_time: "2026-11-16T09:00:01+07:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/DeviceForbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /kiosk/orders/{order_number}/cancel:
+    post:
+      tags: [Kiosk (baru)]
+      operationId: kioskCancelOrder
+      summary: Batalkan order QRIS yang ditinggal / diganti tunai / waktu habis
+      x-status: new
+      x-kiosk-step: "3.6"
+      description: |
+        Mengubah orders.payment_status menjadi `cancelled` bila belum `success`. Idempoten: order yang
+        sudah cancelled → 200 lagi. Order dianggap tidak ditemukan bila order_number+contractId tidak
+        cocok, atau id_device order bukan milik user token.
+      parameters:
+        - name: order_number
+          in: path
+          required: true
+          schema: { type: string, example: INV-1731740000 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CancelOrderRequest" }
+            example: { contractId: ci7f3a9c2e-xxxx, reason: switch_cash }
+      responses:
+        "200":
+          description: Dibatalkan (atau sudah dibatalkan sebelumnya).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CancelOrderResponse" }
+              example: { status: ok, payment_status: cancelled }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404":
+          description: Order tidak ada, contractId tidak cocok, atau bukan milik device user ini.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusError" }
+              example: { status: error, message: Order not found }
+        "409":
+          description: Order sudah lunas. Kiosk WAJIB memperlakukannya sebagai lunas QRIS (lanjut ke 3.7).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CancelConflict" }
+              example: { status: error, message: Order sudah lunas, payment_status: success }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /kiosk/receipts:
+    post:
+      tags: [Kiosk (baru)]
+      operationId: kioskReceipts
+      summary: Kirim batch nota (nomor RCP dibuat di mesin)
+      x-status: new
+      x-kiosk-step: "6.2, 6.8 (dikirim proses latar dari antrean)"
+      description: |
+        Idempoten per receipt_number: nomor yang sudah ada masuk `duplicate` dan tidak ditimpa.
+        Server memvalidasi total = Σ(qty × price) dan segmen id_device di receipt_number = id_device.
+        Aturan kepemilikan device berlaku untuk setiap item (satu item asing → 403 seluruh batch).
+        Kirim receipts sebelum receipt-prints untuk nomor yang sama.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipts]
+              properties:
+                receipts:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/Receipt" }
+            example:
+              receipts:
+                - client_txn_id: 3f1c2b9e-8a41-4d7e-9c55-0b6f0d2a7e11
+                  receipt_number: RCP-20261116-device001-0007
+                  id_device: device001
+                  order_number: INV-1731740000
+                  operator_user_id: 7
+                  issued_at: "2026-11-16T09:03:10+07:00"
+                  payment_method: QRIS
+                  items:
+                    - { name: Galon 19 L, qty: 2, price: 5000 }
+                  total: 10000
+      responses:
+        "200":
+          description: Diproses.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReceiptsResponse" }
+              example: { saved: [RCP-20261116-device001-0007], duplicate: [] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/DeviceForbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /kiosk/receipt-prints:
+    post:
+      tags: [Kiosk (baru)]
+      operationId: kioskReceiptPrints
+      summary: Kirim batch audit cetak / cetak ulang nota
+      x-status: new
+      x-kiosk-step: "6.8, bagian 8 (Cetak ulang nota)"
+      description: |
+        receipt_number harus sudah ada (dikirim lewat /kiosk/receipts) → bila belum, 422.
+        Dedup usulan pada (receipt_number, action, printed_at); duplikat dilewati dan tidak dihitung.
+        Aturan kepemilikan berlaku pada id_device milik receipt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prints]
+              properties:
+                prints:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/ReceiptPrint" }
+            example:
+              prints:
+                - { receipt_number: RCP-20261116-device001-0007, action: print, printed_at: "2026-11-16T09:03:15+07:00", user_id: 7, printer_name: RPP02N }
+      responses:
+        "200":
+          description: Jumlah baris audit baru yang tersimpan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReceiptPrintsResponse" }
+              example: { saved: 1 }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/DeviceForbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  # ---------- Tidak dipakai kiosk (ringkas) ----------
+  /UpdateLog:
+    put:
+      tags: [Tidak dipakai kiosk]
+      operationId: updateLog
+      summary: "Tabel log lama (v1): update action_kedua/volume_kedua"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/AndroidController.php:88-127"
+      responses:
+        "200": { description: "status sukses/error, selalu HTTP 200" }
+  /PushLog:
+    post:
+      tags: [Tidak dipakai kiosk]
+      operationId: pushLog
+      summary: "Tabel log lama (v1). Kiosk memakai PushLog2"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/AndroidController.php:175-227"
+      responses:
+        "200": { description: "status sukses/error, selalu HTTP 200" }
+  /UpdateDevice:
+    put:
+      tags: [Tidak dipakai kiosk]
+      operationId: updateDevice
+      summary: "Ubah nama & timer di tabel device (tanpa cek kepemilikan). Bukan untuk kiosk"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/AndroidController.php:129-173"
+      responses:
+        "200": { description: "status sukses/error, selalu HTTP 200" }
+  /CekNumberUndian:
+    get:
+      tags: [Tidak dipakai kiosk]
+      operationId: cekNumberUndian
+      summary: Undian (dinonaktifkan)
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/AndroidController.php:19-29"
+      responses:
+        "200": { description: Undian dinonaktifkan di versi kiosk ini }
+  /InsertLogUndian:
+    post:
+      tags: [Tidak dipakai kiosk]
+      operationId: insertLogUndian
+      summary: Undian (dinonaktifkan)
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/AndroidController.php:313-376"
+      responses:
+        "200": { description: Undian dinonaktifkan di versi kiosk ini }
+  /DaftarUndian:
+    post:
+      tags: [Tidak dipakai kiosk]
+      operationId: daftarUndian
+      summary: "Undian (dinonaktifkan). TANPA auth, menyimpan KTP"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "routes/api.php:18; AndroidController.php:378-414"
+      security: []
+      responses:
+        "200": { description: Undian dinonaktifkan di versi kiosk ini }
+  /callback-payment/v1.0/qr/qr-mpm-notify:
+    post:
+      tags: [Tidak dipakai kiosk]
+      operationId: winpayCallbackPayment
+      summary: "Callback Winpay (server-ke-server, verifikasi tanda tangan RSA)"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/WinpayController.php:252-369"
+      security: []
+      responses:
+        "200": { description: "responseCode 2005200. latestTransactionStatus 00 → success, lainnya → failed" }
+  /callback-submerchant:
+    post:
+      tags: [Tidak dipakai kiosk]
+      operationId: winpayCallbackSubmerchant
+      summary: "Callback aktivasi sub-merchant (TANPA auth/tanda tangan)"
+      x-status: existing
+      x-kiosk-uses: false
+      x-source: "app/Http/Controllers/WinpayController.php:371-413"
+      security: []
+      responses:
+        "200": { description: "text/plain ACCEPTED" }
+  /tes-callback:
+    get:
+      tags: [Tidak dipakai kiosk]
+      operationId: tesCallback
+      summary: "BERBAHAYA - harus dihapus. Tanpa auth, mengirim callback sukses palsu bertanda tangan sah"
+      x-status: existing
+      x-kiosk-uses: false
+      x-action: remove
+      x-source: "routes/api.php:17; WinpayController.php:415-487"
+      security: []
+      deprecated: true
+      responses:
+        "200": { description: "Siapa pun yang tahu orderNumber+contractId bisa menandai order lunas (amount 60000.00)" }
+
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer
+      description: |
+        Token Sanctum dari POST /login (nama token `android-token`). Berlaku 30 hari dan diperpanjang
+        otomatis ke 30 hari setiap kali dipakai bila sisa < 29 hari (AppServiceProvider.php:28-33),
+        jadi praktis kedaluwarsa setelah 30 hari tanpa aktivitas.
+
+  parameters:
+    IdDeviceQuery:
+      name: id_device
+      in: query
+      required: true
+      schema: { type: string, maxLength: 255, example: device001 }
+
+  responses:
+    Unauthenticated:
+      description: Token tidak ada / salah / kedaluwarsa / dihapus (dengan Accept application/json).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/MessageOnly" }
+          example: { message: Unauthenticated. }
+    ValidationFailed:
+      description: Validasi gagal (bentuk dari PushLog2, dipakai juga untuk endpoint baru).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationError" }
+          example:
+            status: error
+            message: Validasi gagal
+            errors:
+              id_device: ["The selected id device is invalid."]
+    DeviceForbidden:
+      description: "Usulan: id_device bukan milik user token (aturan kepemilikan device)."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/StatusError" }
+          example: { status: error, message: Device tidak terdaftar untuk akun ini }
+
+  schemas:
+    MessageOnly:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    RoleForbidden:
+      type: object
+      properties:
+        message: { type: string, enum: [Login Gagal] }
+        ket: { type: string, enum: [Forbidden] }
+    StatusError:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: string, enum: [error] }
+        message: { type: string }
+    StatusSukses:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses] }
+        message: { type: string, example: Data berhasil diinput }
+    DuplicateResponse:
+      x-status: new
+      type: object
+      properties:
+        status: { type: string, enum: [duplicate] }
+        message: { type: string, example: Transaksi sudah tercatat }
+        client_txn_id: { type: string, format: uuid }
+    ValidationError:
+      type: object
+      required: [status, message, errors]
+      properties:
+        status: { type: string, enum: [error] }
+        message: { type: string, enum: [Validasi gagal] }
+        errors:
+          type: object
+          description: "Kunci = nama field, nilai = daftar pesan (bahasa mengikuti APP_LOCALE)."
+          additionalProperties:
+            type: array
+            items: { type: string }
+    NumOrString:
+      description: |
+        Nilai angka yang tipe kolom DB-nya tidak terlihat di repo (tidak ada migrasi untuk tabel ini).
+        Dashboard memvalidasinya sebagai string (ViewController.php:1211-1229), jadi kemungkinan varchar
+        dan dikirim sebagai string. Klien wajib menerima keduanya dan mem-parse sebagai angka.
+      oneOf:
+        - type: string
+        - type: number
+
+    User:
+      type: object
+      description: |
+        Baris tabel users tanpa password/remember_token, plus `namaRole` (appends). Kolom di luar migrasi
+        (mis. role, deleted_at) bisa ikut; tipe `role` tidak terlihat di migrasi.
+      additionalProperties: true
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        email_verified_at: { type: string, nullable: true }
+        role: { type: integer, description: "1 super admin, 2 teknisi, 3/4 pemilik/petugas. Dibandingkan dengan == di kode." }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, nullable: true }
+        namaRole: { type: string, description: "roleName.ket, atau 'Unknown'" }
+    AllowDeviceItem:
+      type: object
+      properties:
+        id_device: { type: string, description: "'All' untuk role 1/2" }
+        status: { type: string, enum: [allow, suspend] }
+        keterangan: { type: string, nullable: true, description: "deviceSuspend.keterangan bila suspend" }
+    AllowDevice:
+      description: |
+        JEBAKAN: role 1/2 → satu OBJEK `{id_device:"All",...}`; role 3/4 → ARRAY (bisa kosong).
+      oneOf:
+        - $ref: "#/components/schemas/AllowDeviceItem"
+        - type: array
+          items: { $ref: "#/components/schemas/AllowDeviceItem" }
+    LoginResponse:
+      type: object
+      properties:
+        message: { type: string, enum: [Login berhasil] }
+        access_token: { type: string, description: "Format Sanctum '<id>|<plaintext>'" }
+        token_type: { type: string, enum: [Bearer] }
+        user: { $ref: "#/components/schemas/User" }
+        allowDevice: { $ref: "#/components/schemas/AllowDevice" }
+    ProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            allowDevice: { $ref: "#/components/schemas/AllowDevice" }
+
+    LastValueSummary:
+      type: object
+      properties:
+        id_device: { type: string, description: Gema dari parameter }
+        total_setpoint:
+          type: number
+          description: "Σ log2.totalLitter sejak service terakhir (log_service.reset = 1). 0 bila belum ada log."
+        waktu_terakhir: { type: string, nullable: true, description: "max(log2.waktu), 'Y-m-d H:i:s' WIB, null bila belum ada log" }
+        jumlah_log: { type: integer }
+        firtsTimeAktif:
+          description: "settings.firtsTimeAktif (salah eja asli). Durasi bilas sesi 1, detik. '-' bila tidak ada baris settings."
+          allOf: [{ $ref: "#/components/schemas/NumOrString" }]
+        secondTimeAktif:
+          description: "settings.secondTimeAktif. Durasi bilas sesi 2, detik. '-' bila tidak ada baris settings."
+          allOf: [{ $ref: "#/components/schemas/NumOrString" }]
+        BatasVolume:
+          description: "settings.litterSetpoint (batas liter service). 0 (integer) bila tidak ada baris settings."
+          allOf: [{ $ref: "#/components/schemas/NumOrString" }]
+        timeNonaktif:
+          x-status: new
+          type: integer
+          minimum: 0
+          description: "Usulan: jeda antar sesi bilas, detik. Sumber: settings (kolom perlu dipastikan/ditambah; tabel device sudah punya timeNonaktif)."
+        bilasAktif:
+          x-status: new
+          type: boolean
+          description: "Usulan: sakelar bilas. Bilas jalan hanya bila true DAN firtsTimeAktif > 0."
+    ListVolumeItem:
+      type: object
+      description: "Baris tabel listvolume (global, bukan per device), urut litter naik."
+      additionalProperties: true
+      properties:
+        id: { type: integer }
+        litter: { description: "Liter per paket (dashboard memvalidasi integer)", allOf: [{ $ref: "#/components/schemas/NumOrString" }] }
+        price: { description: "Harga per paket, rupiah (dashboard memvalidasi integer)", allOf: [{ $ref: "#/components/schemas/NumOrString" }] }
+        keterangan: { type: string, description: "Nama paket, dipakai di nota" }
+        user_id: { type: integer, nullable: true }
+        created_at: { type: string, nullable: true }
+    GetLastValueResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses] }
+        message: { type: string, enum: [Sukse Ambil Data] }
+        value: { $ref: "#/components/schemas/LastValueSummary" }
+        ListVolume:
+          type: array
+          items: { $ref: "#/components/schemas/ListVolumeItem" }
+
+    GetIklanResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses] }
+        result: { type: string, enum: [data berhasil dimasukkan ke database] }
+        AdsList:
+          type: array
+          description: "Item mentah berformat \"iklan\\/<file>\" (dengan kutip ganda dan backslash). Bersihkan di klien."
+          items: { type: string }
+
+    QrisError:
+      type: object
+      properties:
+        status: { type: string, enum: [ERROR] }
+        message: { type: string }
+    QrisValidationError:
+      x-status: new
+      type: object
+      properties:
+        status: { type: string, enum: [ERROR] }
+        message: { type: string, enum: [Validasi gagal] }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    QrisPriceMismatch:
+      x-status: new
+      type: object
+      properties:
+        status: { type: string, enum: [ERROR] }
+        message: { type: string, enum: [totalPrice tidak cocok dengan harga server] }
+        expected_total: { type: integer }
+    CurlError:
+      type: object
+      properties:
+        error: { type: string }
+    WinpayUpstreamError:
+      type: object
+      properties:
+        status: { type: string, enum: [ERROR] }
+        http_code: { type: integer }
+        response_raw: { type: string, description: Body mentah dari Winpay }
+    WinpayRaw:
+      type: object
+      description: |
+        Jawaban Winpay apa adanya (tidak dibentuk server). Field yang dibaca kode: qrContent, qrUrl,
+        referenceNo, additionalInfo.contractId, additionalInfo.expiredAt. Field lain tidak dijamin.
+      additionalProperties: true
+      properties:
+        qrContent: { type: string }
+        qrUrl: { type: string }
+        referenceNo: { type: string }
+        additionalInfo:
+          type: object
+          additionalProperties: true
+          properties:
+            contractId: { type: string }
+            expiredAt: { type: string }
+    Order:
+      type: object
+      description: Baris orders hasil Order::create (WinpayController.php:155-167).
+      properties:
+        id: { type: integer }
+        order_number: { type: string, example: INV-1731740000 }
+        contractId: { type: string, nullable: true }
+        id_device: { type: string }
+        user_id: { description: "Gema dari query (string pada respons create)", allOf: [{ $ref: "#/components/schemas/NumOrString" }] }
+        amount: { type: string, description: "Cast decimal:2 → string, mis. '10000.00'" }
+        amount_payment: { type: string, nullable: true }
+        payment_status:
+          type: string
+          enum: [pending, success, failed, cancelled]
+          description: "pending saat dibuat; callback 00 → success, lainnya → failed. cancelled = usulan."
+        qr_content: { type: string, description: "JEBAKAN: bila Winpay tidak mengirim qrContent, terisi QR statis hardcode milik merchant lain (WinpayController.php:163)." }
+        qr_url: { type: string, nullable: true }
+        expiredAt: { type: string, description: "'Y-m-d H:i:s' tanpa zona (dari additionalInfo.expiredAt Winpay)" }
+        winpay_reference: { type: string, nullable: true }
+        id_volume: { type: integer, x-status: new, description: "Usulan: kolom baru orders.id_volume" }
+        qty: { type: integer, x-status: new, description: "Usulan: kolom baru orders.qty" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    GenerateQrisResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses] }
+        http_code: { type: integer, enum: [200] }
+        data: { $ref: "#/components/schemas/WinpayRaw" }
+        order: { $ref: "#/components/schemas/Order" }
+    CekPymentLokalResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses] }
+        data:
+          type: object
+          properties:
+            order_number: { type: string }
+            amount: { type: string, description: "decimal:2 → string" }
+            qr_content: { type: string }
+            qr_url: { type: string, nullable: true }
+            payment_status: { type: string, enum: [pending, success, failed, cancelled] }
+            created_at: { type: string, format: date-time, description: ISO 8601 UTC }
+            expiredAt: { type: string, description: "'Y-m-d H:i:s' tanpa zona" }
+    CekPaymentResponse:
+      type: object
+      properties:
+        http_code: { type: integer, description: Kode HTTP dari Winpay }
+        data: { type: object, nullable: true, additionalProperties: true, description: Body Winpay ter-decode (null bila bukan JSON) }
+
+    PushLog2Request:
+      type: object
+      required: [id_device, user_id, totalLitter, totalGalon, totalHarga]
+      properties:
+        client_txn_id:
+          x-status: new
+          type: string
+          format: uuid
+          nullable: true
+          description: "Usulan: UUID unik per transaksi (kolom unik log2.client_txn_id). Wajib dikirim kiosk."
+        id_device: { type: string, maxLength: 255, description: "required|max:255|exists:device,id_device" }
+        user_id: { type: integer, description: "required|exists:users,id. Petugas yang login." }
+        totalLitter: { type: number, description: "required, tanpa aturan tipe. Total liter." }
+        totalGalon: { type: integer, description: "required, tanpa aturan tipe. Jumlah galon." }
+        totalHarga: { type: integer, description: "required, tanpa aturan tipe. Rupiah." }
+        orderID: { type: string, nullable: true, description: "→ log2.order_number. Isi untuk QRIS." }
+        contractID: { type: string, nullable: true, description: "→ log2.contractId. Isi untuk QRIS." }
+        paymentMethod:
+          type: string
+          nullable: true
+          description: |
+            → log2.motodePembayaran (salah eja asli). Kosong/null → 'QRIS|ONLINE'.
+            Dashboard menghitung tunai hanya bila LOWER(TRIM(..)) = 'offline' (ViewController.php:572),
+            jadi tunai WAJIB 'OFFLINE'.
+          example: OFFLINE
+    PushLogHistoryItem:
+      type: object
+      required: [id_device, id_user, totalLitter, totalGalon, totalHarga, waktu, paymentMethod, client_txn_id]
+      properties:
+        client_txn_id:
+          x-status: new
+          type: string
+          format: uuid
+          description: "Usulan: sama dengan yang dipakai di PushLog2 untuk transaksi yang sama."
+        id_device: { type: string, description: "Sekarang tanpa validasi exists" }
+        id_user: { type: integer, description: "PERHATIAN: id_user, bukan user_id seperti PushLog2" }
+        totalLitter: { type: number }
+        totalGalon: { type: integer }
+        totalHarga: { type: integer }
+        paymentMethod:
+          type: string
+          description: "Sekarang opsional dengan default 'OFFLINE' (beda dengan PushLog2). Usulan: wajib."
+          enum: [OFFLINE, QRIS|ONLINE]
+        orderID: { type: string, nullable: true }
+        contractID: { type: string, nullable: true }
+        waktu: { type: string, description: "Disimpan apa adanya ke log2.waktu. Kirim 'Y-m-d H:i:s' WIB.", example: "2026-11-16 08:15:02" }
+    PushLogHistoryResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [sukses, duplicate], description: "duplicate = usulan, bila semua item duplikat" }
+        jumlah_data: { type: integer, description: "Jumlah baris yang benar-benar di-insert" }
+        duplicate:
+          x-status: new
+          type: array
+          items: { type: string, format: uuid }
+        message: { type: string }
+
+    HeartbeatRequest:
+      type: object
+      required: [id_device, app_version, printer_status, queue_pending, sent_at]
+      properties:
+        id_device: { type: string }
+        app_version: { type: string, maxLength: 50 }
+        operator_user_id: { type: integer, nullable: true, description: "Petugas yang sedang login (exists:users,id)" }
+        printer_status: { type: string, enum: [connected, disconnected, paper_out, unknown] }
+        queue_pending: { type: integer, minimum: 0, description: "Transaksi + audit nota yang belum terkirim" }
+        sent_at: { type: string, format: date-time }
+    HeartbeatResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [ok] }
+        server_time: { type: string, format: date-time, description: "Jam server (ISO 8601, +07:00); dipakai kiosk untuk koreksi jam" }
+    CancelOrderRequest:
+      type: object
+      required: [contractId, reason]
+      properties:
+        contractId: { type: string }
+        reason: { type: string, enum: [user_cancel, timeout, switch_cash] }
+    CancelOrderResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [ok] }
+        payment_status: { type: string, enum: [cancelled] }
+    CancelConflict:
+      type: object
+      properties:
+        status: { type: string, enum: [error] }
+        message: { type: string }
+        payment_status: { type: string, enum: [success] }
+    ReceiptItem:
+      type: object
+      required: [name, qty, price]
+      properties:
+        name: { type: string, description: "listvolume.keterangan" }
+        qty: { type: integer, minimum: 1 }
+        price: { type: integer, minimum: 0, description: Harga satuan rupiah }
+    Receipt:
+      type: object
+      required: [client_txn_id, receipt_number, id_device, operator_user_id, issued_at, payment_method, items, total]
+      properties:
+        client_txn_id: { type: string, format: uuid, description: "Sama dengan transaksi log2-nya" }
+        receipt_number:
+          type: string
+          pattern: "^RCP-[0-9]{8}-.+-[0-9]{4}$"
+          description: "RCP-YYYYMMDD-<id_device>-NNNN, dibuat di mesin, NNNN reset harian"
+          example: RCP-20261116-device001-0007
+        id_device: { type: string }
+        order_number: { type: string, nullable: true, description: "Wajib bila payment_method QRIS" }
+        operator_user_id: { type: integer }
+        issued_at: { type: string, format: date-time }
+        payment_method: { type: string, enum: [QRIS, TUNAI], description: "Label nota; padanan log2: TUNAI=OFFLINE, QRIS=QRIS|ONLINE" }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ReceiptItem" }
+        total: { type: integer, description: "Harus = Σ qty × price" }
+    ReceiptsResponse:
+      type: object
+      properties:
+        saved: { type: array, items: { type: string } }
+        duplicate: { type: array, items: { type: string } }
+    ReceiptPrint:
+      type: object
+      required: [receipt_number, action, printed_at, user_id]
+      properties:
+        receipt_number: { type: string }
+        action: { type: string, enum: [print, reprint] }
+        printed_at: { type: string, format: date-time }
+        user_id: { type: integer, description: Petugas yang menekan cetak }
+        printer_name: { type: string, nullable: true, example: RPP02N }
+    ReceiptPrintsResponse:
+      type: object
+      properties:
+        saved: { type: integer }

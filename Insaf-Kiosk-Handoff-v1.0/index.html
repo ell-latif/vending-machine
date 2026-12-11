@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Kiosk Insaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Token diambil dari app.insaf.id (Tailwind slate/blue/indigo + #0a4b8f landing). */
+:root{
+  --blue:#2563eb; --indigo:#4338ca; --navy:#0a4b8f; --blue-50:#eff6ff; --blue-100:#dbeafe;
+  --ink:#1e293b; --ink-2:#334155; --muted:#64748b; --faint:#94a3b8;
+  --line:#e2e8f0; --soft:#f1f5f9; --bg:#f8fafc; --card:#ffffff; --night:#0f172a;
+  --ok:#10b981; --ok-50:#ecfdf5; --warn:#f59e0b; --bad:#f43f5e; --bad-50:#fff1f2;
+  --grad:linear-gradient(90deg,var(--blue),var(--indigo));
+  --page:#e9eef2; --page-ink:#1e293b;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--page);color:var(--page-ink);padding:24px 16px 64px}
+.top{max-width:1400px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.top h1{font-weight:800;font-size:22px;letter-spacing:-.02em;text-transform:uppercase}
+.top h1 span{color:var(--blue)}
+.top p{font-size:13px;color:var(--muted);max-width:640px;margin-top:4px;line-height:1.5}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:#fff;border-radius:14px;padding:4px;border:1px solid var(--line)}
+.seg button{border:0;background:none;font:700 12px/1 inherit;padding:10px 12px;border-radius:10px;color:var(--muted);cursor:pointer;text-transform:uppercase;letter-spacing:.08em}
+.seg button[aria-pressed=true]{background:var(--night);color:#fff}
+.tokens{max-width:1400px;margin:0 auto 28px;display:flex;flex-wrap:wrap;gap:8px}
+.tok{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;font-size:11px;font-weight:700;color:var(--ink-2)}
+.tok i{width:22px;height:22px;border-radius:7px;display:block}
+.tok small{color:var(--faint);font-weight:600}
+.board{max-width:1400px;margin:0 auto;display:grid;gap:36px}
+.row{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+.row h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.row h2 b{display:inline-block;min-width:26px;height:26px;border-radius:9px;background:var(--night);color:#fff;text-align:center;line-height:26px;margin-right:8px;font-size:12px}
+.row p{font-size:13px;color:var(--muted);line-height:1.55;margin-top:8px}
+.row ul{font-size:12px;color:var(--ink-2);margin:10px 0 0 16px;line-height:1.6}
+.frames{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.dev{display:flex;flex-direction:column;gap:8px;align-items:center}
+.dev figcaption{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.bezel{background:#111827;border-radius:22px;padding:14px;box-shadow:0 20px 40px -20px rgba(15,23,42,.45)}
+.fit{overflow:hidden}
+.scr{container-type:size;overflow:hidden;background:var(--bg);color:var(--ink);position:relative;transform-origin:top left;border-radius:4px}
+.s7{width:480px;height:800px}
+.s10{width:800px;height:1280px}
+body[data-size="7"] .d10, body[data-size="10"] .d7{display:none}
+@media (max-width:760px){.row{grid-template-columns:1fr}}
+
+/* ===== Komponen kiosk — semua ukuran pakai cqw agar 1 layout pas di 7" & 10" ===== */
+.k{position:absolute;inset:0;display:flex;flex-direction:column;padding:4cqw;gap:3.2cqw}
+.bar{display:flex;align-items:center;justify-content:space-between;height:11cqw;flex:none}
+.brand{display:flex;align-items:center;gap:2.4cqw}
+.drop{width:10cqw;height:10cqw;border-radius:50%;background:var(--grad);display:grid;place-items:center;flex:none}
+.drop svg{width:52%;height:52%}
+.brand b{font-size:5.6cqw;font-weight:800;letter-spacing:-.03em;text-transform:uppercase;line-height:1}
+.brand b span{color:var(--blue)}
+.brand small{display:block;font-size:2.3cqw;font-weight:800;color:var(--faint);letter-spacing:.2em;text-transform:uppercase;margin-top:.8cqw}
+.pill{display:inline-flex;align-items:center;gap:1.6cqw;padding:1.6cqw 3cqw;border-radius:99px;background:var(--card);border:.3cqw solid var(--line);font-size:2.8cqw;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)}
+.dot{width:2cqw;height:2cqw;border-radius:50%;background:var(--ok)}
+.label{font-size:2.7cqw;font-weight:800;color:var(--faint);letter-spacing:.2em;text-transform:uppercase}
+.h{font-size:8cqw;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.h span{color:var(--blue)}
+.sub{font-size:3.8cqw;font-weight:600;color:var(--muted);line-height:1.4}
+.card{background:var(--card);border-radius:6cqw;border:.3cqw solid var(--line)}
+.btn{display:flex;align-items:center;justify-content:center;gap:3cqw;min-height:17cqw;border-radius:5cqw;font-size:4.6cqw;font-weight:800;text-transform:uppercase;letter-spacing:.1em;border:0;width:100%;flex:none}
+.btn svg{width:6cqw;height:6cqw}
+.btn.pri{background:var(--grad);color:#fff;box-shadow:0 2cqw 5cqw -2cqw rgba(37,99,235,.55)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink-2);border:.4cqw solid var(--line);min-height:13cqw;font-size:3.6cqw}
+.btn.stop{background:var(--bad);color:#fff}
+.steps{display:flex;gap:1.6cqw;align-items:center}
+.steps i{height:1.6cqw;border-radius:99px;background:var(--line);flex:1}
+.steps i.on{background:var(--blue)}
+.back{display:flex;align-items:center;gap:1.6cqw;font-size:3.4cqw;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em;background:var(--card);border:.3cqw solid var(--line);border-radius:99px;padding:2.4cqw 4cqw 2.4cqw 3cqw}
+.back svg{width:4.4cqw;height:4.4cqw}
+.grow{flex:1;min-height:0}
+
+/* Idle */
+.ad{flex:1;min-height:0;border-radius:6cqw;overflow:hidden;position:relative;background:var(--blue-100)}
+.ad img{width:100%;height:100%;object-fit:cover;display:block}
+.ad .dots{position:absolute;bottom:3cqw;left:0;right:0;display:flex;justify-content:center;gap:1.4cqw}
+.ad .dots i{width:2cqw;height:2cqw;border-radius:99px;background:rgba(255,255,255,.6)}
+.ad .dots i.on{width:6cqw;background:#fff}
+.price-strip{display:flex;justify-content:space-between;align-items:center;padding:0 1cqw}
+.price-strip b{font-size:4cqw;font-weight:800}
+.price-strip b span{color:var(--blue)}
+
+/* Idle layar penuh */
+.k.full{padding:0;gap:0;background:var(--night)}
+.adfull{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.corner{position:absolute;top:3cqw;right:3cqw;width:6cqw;height:6cqw;border-radius:50%;background:rgba(15,23,42,.45);display:grid;place-items:center}
+.adcta{position:absolute;left:0;right:0;bottom:0;padding:18cqw 5cqw 6cqw;background:linear-gradient(rgba(15,23,42,0),rgba(15,23,42,.78));display:grid;gap:3.4cqw;justify-items:center}
+.adcta .dots{display:flex;gap:1.4cqw}
+.adcta .dots i{width:2cqw;height:2cqw;border-radius:99px;background:rgba(255,255,255,.5)}
+.adcta .dots i.on{width:6cqw;background:#fff}
+.tap{display:flex;align-items:center;gap:2.4cqw;color:#fff;font-size:3.9cqw;font-weight:800;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;background:rgba(255,255,255,.16);border:.35cqw solid rgba(255,255,255,.45);border-radius:99px;padding:3.2cqw 6.4cqw;animation:pulse 2.2s infinite}
+.tap svg{width:5.5cqw;height:5.5cqw}
+
+/* Pilih volume */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;flex:1;min-height:0;grid-auto-rows:1fr}
+.tile{background:var(--card);border:.5cqw solid var(--line);border-radius:6cqw;padding:4.5cqw;display:flex;flex-direction:column;justify-content:space-between;position:relative;text-align:left}
+.tile.big{grid-column:span 2;flex-direction:row;align-items:center;border-color:var(--blue);background:var(--blue-50)}
+.tile .vol{font-size:11cqw;font-weight:800;letter-spacing:-.05em;line-height:.9}
+.tile .vol small{font-size:5cqw;letter-spacing:0;margin-left:1cqw}
+.tile .nm{font-size:3.2cqw;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-top:2cqw}
+.tile .rp{font-size:5.2cqw;font-weight:800;color:var(--blue)}
+.tile .tag{position:absolute;top:-.5cqw;right:5cqw;background:var(--blue);color:#fff;font-size:2.5cqw;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:1.2cqw 2.4cqw;border-radius:0 0 2.4cqw 2.4cqw}
+.tile .ico{width:18cqw;height:24cqw;flex:none}
+.tile.big .meta{display:flex;flex-direction:column;gap:2cqw;flex:1;padding-left:4cqw}
+.note{display:flex;gap:2.4cqw;align-items:center;font-size:3.2cqw;font-weight:600;color:var(--muted);padding:3cqw 4cqw;border-radius:4cqw;background:var(--soft)}
+.note svg{width:5cqw;height:5cqw;flex:none;color:var(--blue)}
+
+/* Bayar */
+.sum{display:flex;justify-content:space-between;align-items:center;padding:4cqw 5cqw}
+.sum .rp{font-size:8.5cqw;font-weight:800;letter-spacing:-.04em}
+.qrwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;padding:5cqw}
+.qr{height:100%;max-height:62cqw;aspect-ratio:1;padding:3cqw;background:#fff;border-radius:4cqw;border:.4cqw solid var(--line)}
+.qr svg{width:100%;height:100%;display:block}
+.qris{font-size:4cqw;font-weight:800;letter-spacing:.06em}
+.qris span{color:var(--bad)}
+.timer{width:100%}
+.timer .t{display:flex;justify-content:space-between;font-size:3.2cqw;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.6cqw}
+.timer .t b{color:var(--ink);font-variant-numeric:tabular-nums}
+.timer .track{height:2cqw;background:var(--soft);border-radius:99px;overflow:hidden}
+.timer .track i{display:block;height:100%;width:72%;background:var(--blue);border-radius:99px}
+.wait{display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:3.6cqw;font-weight:700;color:var(--ink-2)}
+.wait .dot{background:var(--blue);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}
+.how div{background:var(--card);border:.3cqw solid var(--line);border-radius:4cqw;padding:3cqw;font-size:2.9cqw;font-weight:700;color:var(--ink-2);line-height:1.3}
+.how b{display:block;width:6cqw;height:6cqw;border-radius:2cqw;background:var(--blue-50);color:var(--blue);text-align:center;line-height:6cqw;font-size:3.2cqw;margin-bottom:1.6cqw}
+
+/* Siap / Mengisi */
+.chip{display:inline-flex;align-items:center;gap:1.6cqw;padding:1.8cqw 3.4cqw;border-radius:99px;background:var(--ok-50);color:#047857;font-size:3cqw;font-weight:800;text-transform:uppercase;letter-spacing:.1em;align-self:flex-start}
+.chip svg{width:4cqw;height:4cqw}
+.illu{flex:1;min-height:0;display:grid;place-items:center}
+.illu svg{height:100%;max-width:100%}
+.ring{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.ring svg{height:100%;max-height:78cqw;aspect-ratio:1}
+.ring .val{position:absolute;text-align:center}
+.ring .val b{display:block;font-size:15cqw;font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.ring .val span{font-size:3.6cqw;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw}
+.stats div{background:var(--card);border:.3cqw solid var(--line);border-radius:4cqw;padding:3cqw}
+.stats b{display:block;font-size:5cqw;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* Selesai */
+.done-ico{width:28cqw;height:28cqw;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;box-shadow:0 0 0 4cqw var(--ok-50)}
+.done-ico svg{width:50%;height:50%}
+.receipt{padding:4cqw 5cqw;display:grid;gap:2.4cqw}
+.receipt div{display:flex;justify-content:space-between;font-size:3.5cqw;font-weight:600;color:var(--muted)}
+.receipt div b{color:var(--ink);font-weight:800}
+.center{text-align:center}
+
+/* Login petugas */
+.field{background:var(--soft);border:.5cqw solid var(--soft);border-radius:4.5cqw;padding:3.6cqw 4.5cqw;display:flex;align-items:center;gap:3cqw;font-size:4cqw;font-weight:700;color:var(--ink-2)}
+.field.focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 1.4cqw var(--blue-100)}
+.field svg{width:5cqw;height:5cqw;color:var(--faint);flex:none}
+.field .ph{color:#cbd5e1}
+.chips{display:flex;flex-wrap:wrap;gap:2cqw}
+.chips span{background:var(--card);border:.3cqw solid var(--line);border-radius:99px;padding:2cqw 3.6cqw;font-size:3.2cqw;font-weight:700;color:var(--ink-2)}
+.chips span.on{border-color:var(--blue);color:var(--blue);background:var(--blue-50)}
+.err{display:flex;gap:2.4cqw;align-items:center;background:var(--bad-50);color:#be123c;border-radius:4cqw;padding:3cqw 4cqw;font-size:3.2cqw;font-weight:700}
+.err svg{width:5cqw;height:5cqw;flex:none}
+.who{display:flex;align-items:center;gap:2cqw;font-size:2.8cqw;font-weight:700;color:var(--muted)}
+.ava{width:7cqw;height:7cqw;border-radius:50%;background:var(--night);color:#fff;display:grid;place-items:center;font-size:3cqw;font-weight:800;flex:none}
+/* Keypad PIN */
+.pin{display:flex;justify-content:center;gap:3cqw}
+.pin i{width:4cqw;height:4cqw;border-radius:50%;border:.6cqw solid var(--faint)}
+.pin i.on{background:var(--ink);border-color:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw}
+.keys span{display:grid;place-items:center;height:13cqw;border-radius:4cqw;background:var(--soft);font-size:6cqw;font-weight:800}
+.keys span.fn{background:none;font-size:3.2cqw;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+/* Panel bawah (sheet) di atas layar redup */
+.dim{position:absolute;inset:0;background:rgba(15,23,42,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:7cqw 7cqw 0 0;padding:4cqw 5cqw 5cqw;display:flex;flex-direction:column;gap:3.4cqw}
+.sheet .grab{width:12cqw;height:1.4cqw;border-radius:99px;background:var(--line);margin:0 auto}
+.sheet .h{font-size:6.4cqw}
+/* Sakelar bilas */
+.opt{display:flex;align-items:center;gap:3.4cqw;background:var(--card);border:.5cqw solid var(--blue);border-radius:5cqw;padding:3.6cqw 4.5cqw}
+.opt .t{flex:1}
+.opt .t b{display:block;font-size:4cqw;font-weight:800}
+.opt .t span{font-size:3cqw;font-weight:600;color:var(--muted)}
+.sw{width:15cqw;height:8.4cqw;border-radius:99px;background:var(--blue);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:1cqw;right:1cqw;width:6.4cqw;height:6.4cqw;border-radius:50%;background:#fff}
+.sw.off{background:var(--line)}
+.sw.off::after{right:auto;left:1cqw}
+.opt.off{border-color:var(--line)}
+.opt-ico{width:10cqw;height:10cqw;border-radius:3cqw;background:var(--blue-50);color:var(--blue);display:grid;place-items:center;flex:none}
+.opt-ico svg{width:60%;height:60%}
+/* Pembagian tunai / QRIS */
+.alt{display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:3.2cqw;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;border:.4cqw dashed var(--line);border-radius:4cqw;min-height:11cqw}
+.alt svg{width:4.6cqw;height:4.6cqw}
+/* Bilas */
+.cycle{display:flex;gap:2.4cqw}
+.cycle div{flex:1;border-radius:4cqw;padding:3cqw;background:var(--card);border:.3cqw solid var(--line);font-size:3cqw;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.cycle div b{display:block;font-size:4.6cqw;color:var(--ink);letter-spacing:-.02em;text-transform:none;margin-top:1cqw}
+.cycle div.on{border-color:var(--blue);background:var(--blue-50);color:var(--blue)}
+.cycle div.done{border-color:var(--ok);background:var(--ok-50);color:#047857}
+/* Nota thermal 80 mm (48 kolom) — format InsafPrint v3 */
+.paper{background:#fff;align-self:center;width:74cqw;padding:4cqw 4cqw 6cqw;font-family:ui-monospace,Menlo,monospace;font-size:2.2cqw;line-height:1.45;color:#111;box-shadow:0 1.5cqw 5cqw -2cqw rgba(15,23,42,.35);position:relative;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 2cqw) no-repeat,radial-gradient(circle at 50% 100%,transparent 1.1cqw,#000 1.2cqw) bottom/3cqw 2cqw repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% calc(100% - 2cqw) no-repeat,radial-gradient(circle at 50% 100%,transparent 1.1cqw,#000 1.2cqw) bottom/3cqw 2cqw repeat-x}
+.paper .c{text-align:center}
+.paper .b{font-weight:800}
+.paper .r{display:flex;justify-content:space-between}
+.paper hr{border:0;border-top:.3cqw dashed #111;margin:1.6cqw 0}
+.prn{display:flex;align-items:center;gap:2cqw;font-size:3cqw;font-weight:800;color:#047857;text-transform:uppercase;letter-spacing:.1em}
+.prn svg{width:4.6cqw;height:4.6cqw}
+/* Menu petugas */
+.menu{display:grid;gap:2.4cqw}
+.mi{display:flex;align-items:center;gap:3.4cqw;background:var(--card);border:.3cqw solid var(--line);border-radius:4.5cqw;padding:3.6cqw 4cqw}
+.mi .opt-ico{width:9cqw;height:9cqw}
+.mi .t{flex:1}
+.mi .t b{display:block;font-size:3.7cqw;font-weight:800}
+.mi .t span{font-size:2.9cqw;font-weight:600;color:var(--muted)}
+.mi .v{font-size:3cqw;font-weight:800;color:var(--muted)}
+.mi .v.ok{color:#047857}.mi .v.bad{color:#be123c}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw}
+.kpi div{background:var(--night);color:#fff;border-radius:4cqw;padding:3cqw 2.4cqw}
+.kpi div span{font-size:2.2cqw;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#94a3b8}
+.kpi div b{display:block;font-size:4.2cqw;font-weight:800;letter-spacing:-.03em;margin-top:1cqw}
+
+/* Gangguan */
+.k.dark{background:var(--night);color:#fff}
+.k.dark .pill{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#cbd5e1}
+.k.dark .sub{color:#94a3b8}
+.warn-ico{width:26cqw;height:26cqw;border-radius:8cqw;background:rgba(245,158,11,.14);display:grid;place-items:center}
+.warn-ico svg{width:55%;height:55%}
+.contact{background:rgba(255,255,255,.06);border:.3cqw solid rgba(255,255,255,.1);border-radius:5cqw;padding:4.5cqw;display:flex;justify-content:space-between;align-items:center}
+.contact b{font-size:5cqw;font-weight:800}
+</style>
+</head>
+<body data-size="both">
+
+<div class="top">
+  <div>
+    <h1>Mockup Kiosk <span>Vending Insaf</span></h1>
+    <p>Layar sentuh portrait untuk mesin isi ulang air. Design system mengikuti app.insaf.id (slate + biru→indigo, huruf tebal kapital). Alur: login petugas → idle → pilih → bayar QRIS/tunai (offline: tunai) → bilas 2× (SOP, bila aktif di setting) → isi → nota. Flowchart: <a href="flowchart.html">flowchart.html</a>. Frame digambar 1:1 pada resolusi asli panel: 7" = 480×800, 10,1" = 800×1280. Data harga dan nomor adalah contoh.</p>
+  </div>
+  <div class="ctrl">
+    <div class="seg" id="size">
+      <button data-v="both" aria-pressed="true">Keduanya</button>
+      <button data-v="7" aria-pressed="false">7"</button>
+      <button data-v="10" aria-pressed="false">10"</button>
+    </div>
+    <div class="seg" id="zoom">
+      <button data-v="0.5" aria-pressed="true">50%</button>
+      <button data-v="0.75" aria-pressed="false">75%</button>
+      <button data-v="1" aria-pressed="false">100%</button>
+    </div>
+  </div>
+</div>
+
+<div class="tokens" id="tokens"></div>
+<main class="board" id="board"></main>
+
+<script>
+const I = { // ikon garis sederhana (gaya lucide, stroke 2.5)
+  drop:'<svg viewBox="0 0 16 16" fill="#fff"><path fill-rule="evenodd" d="M8 16a6 6 0 0 0 6-6c0-1.655-1.122-2.904-2.432-4.362C10.254 4.176 8.75 2.503 8 0c0 0-6 5.686-6 10a6 6 0 0 0 6 6zM6.646 4.646c-.376.377-1.272 1.489-2.093 3.13l.894.448c.78-1.559 1.616-2.58 1.907-2.87l-.708-.708z"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  checkW:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+  hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 1 1 4 0v5m0 0V4a2 2 0 1 1 4 0v8m-8-1-1.6-1.6a2 2 0 0 0-2.8 2.8L9 17c1.5 1.8 3 3 6 3a5 5 0 0 0 5-5v-3"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  gallon:'<svg viewBox="0 0 60 80" fill="none"><rect x="22" y="2" width="16" height="9" rx="2" fill="#2563eb"/><path d="M14 14c0-2 2-4 4-4h24c2 0 4 2 4 4l6 10v48c0 3-3 6-6 6H14c-3 0-6-3-6-6V24z" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><path d="M8 44h44v28c0 3-3 6-6 6H14c-3 0-6-3-6-6z" fill="#93c5fd"/><path d="M8 36h44M8 56h44" stroke="#2563eb" stroke-width="2" opacity=".4"/></svg>',
+};
+
+const brand = (right) => `<div class="bar"><div class="brand"><div class="drop">${I.drop}</div><div><b>Insaf <span>Air</span></b><small>Isi ulang mandiri</small></div></div>${right}</div>`;
+const online = `<span class="pill"><i class="dot"></i>Siap</span>`;
+const steps = (n) => `<div class="steps">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const nav = (n, label) => `<div class="bar"><span class="back">${I.back}Kembali</span><span class="label">Langkah ${n} / 3 · ${label}</span></div>`;
+
+// QR palsu (pola acak + 3 finder) — hanya ilustrasi, tidak bisa dipindai.
+function fakeQR(seed=7, n=29){
+  let s=seed, r=()=> (s=(s*9301+49297)%233280)/233280, cells='';
+  const finder=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#0f172a"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#0f172a"/>`;
+  const inF=(x,y)=>(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++) if(!inF(x,y)&&r()>.52) cells+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><g fill="#0f172a">${cells}</g>${finder(0,0)}${finder(n-7,0)}${finder(0,n-7)}</svg>`;
+}
+
+const IKLAN = 'assets/iklan/contoh-iklan-9x16.jpg';
+
+Object.assign(I, {
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>',
+  spray:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6M9 16h6M12 13V9M8 10 6 6M16 10l2-4M12 6V2"/></svg>',
+  printer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>',
+  sync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 1-5-5L13 2l1.7 1.7"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/></svg>',
+});
+
+const PETUGAS = 'Rina';
+const who = `<span class="who"><i class="ava">R</i>Petugas: ${PETUGAS}</span>`;
+const gallonUp = (fill='#fff') => `<g><rect x="22" y="2" width="16" height="9" rx="2" fill="#2563eb"/><path d="M14 14c0-2 2-4 4-4h24c2 0 4 2 4 4l6 10v48c0 3-3 6-6 6H14c-3 0-6-3-6-6V24z" fill="${fill}" stroke="#2563eb" stroke-width="3"/></g>`;
+const step3 = (n, label) => brand(`<span class="label">Langkah ${n} / 3 · ${label}</span>`);
+const nota = (tunai=false) => `<div class="paper">
+  <div class="c" style="margin-bottom:1cqw"><svg viewBox="0 0 16 16" width="9%" fill="#111"><path d="M8 16a6 6 0 0 0 6-6c0-1.655-1.122-2.904-2.432-4.362C10.254 4.176 8.75 2.503 8 0c0 0-6 5.686-6 10a6 6 0 0 0 6 6z"/></svg><div class="b" style="font-size:4.4cqw;letter-spacing:-.02em">Insaf</div></div>
+  <div class="c b">AIR MINUM ISI ULANG BERKUALITAS</div><div class="c">Jl. Contoh No. 1 · WA 0812-0000-0000</div><hr>
+  <div class="r"><span>No</span><span>RCP-20261116-WS-0142-0231</span></div><div class="r"><span>Tgl</span><span>16/11/2026 09:42</span></div><div class="r"><span>Operator</span><span>${PETUGAS}</span></div><hr>
+  <div>Isi Ulang Galon Besar 19L</div><div class="r"><span>&nbsp;&nbsp;1 x 9.500</span><span>9.500</span></div>
+  <hr>
+  <div class="r b"><span>TOTAL</span><span>9.500</span></div><div class="r"><span>Bayar</span><span>${tunai?'TUNAI':'QRIS'}</span></div><hr>
+  <div class="c">Terima kasih atas kunjungan Anda</div></div>`;
+
+const offlinePill = `<span class="pill" style="border-color:#fde68a;background:#fffbeb;color:#92400e"><i class="dot" style="background:var(--warn)"></i>Offline</span>`;
+const paySum = `<div class="card sum"><div><div class="label">Galon 19 L</div><div class="rp">Rp 9.500</div></div><span class="pill">QRIS</span></div>`;
+
+const SCREENS = [
+{
+  title:'Login petugas', note:'Muncul saat mesin menyala atau ganti shift. Hanya akun yang ditugaskan ke mesin ini (user_devices) yang diterima, termasuk teknisi. Token yang sama dipakai untuk semua API, termasuk nota (tidak ada login kedua).',
+  bullets:['Chip petugas yang pernah masuk di mesin ini agar tidak perlu mengetik email','Akun yang tidak ditugaskan ditolak: "Akun Anda tidak terdaftar di mesin WS-0142"','Saat offline: petugas terakhir tetap masuk dengan token tersimpan (berlaku 30 hari)'],
+  html:()=>`<div class="k">${brand(`<span class="pill">ID · WS-0142</span>`)}
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:4cqw">
+      <div><div class="h">Masuk <span>petugas</span></div><div class="sub" style="margin-top:2cqw">Hanya petugas yang ditugaskan ke mesin ini.</div></div>
+      <div><div class="label" style="margin-bottom:2cqw">Pernah masuk di mesin ini</div><div class="chips"><span class="on">Rina</span><span>Budi</span><span>Sari</span><span>+ Akun lain</span></div></div>
+      <div class="field">${I.user}rina@insaf.id</div>
+      <div class="field focus">${I.lock}<span>••••••••</span></div>
+      <div class="btn pri">Masuk${I.arrow}</div>
+    </div>
+    <div class="label center">Elmech Technology Indonesia</div></div>`
+},
+{
+  title:'Idle / iklan layar penuh', note:'Iklan memenuhi seluruh layar dan diputar bergantian (± 8 detik per gambar). File dari GetIklan, disimpan di mesin, dicek pembaruannya sekali sehari; tetap tampil saat offline. Sentuh di mana saja → Pilih jumlah. Tekan lama pojok kiri atas 3 detik → menu petugas.',
+  bullets:['Siapkan iklan 9:16 (1080×1920); teks penting di tengah karena tepi atas/bawah bisa terpotong sedikit','Satu ajakan "Sentuh layar untuk isi air" di bawah + titik status kecil di pojok untuk petugas','Belum ada iklan di mesin → tampil layar merek default (logo + ajakan)'],
+  html:()=>`<div class="k full"><img class="adfull" src="${IKLAN}" alt="Iklan Insaf">
+    <span class="corner" title="Status mesin"><i class="dot"></i></span>
+    <div class="adcta"><div class="dots"><i class="on"></i><i></i><i></i></div><div class="tap">${I.hand}Sentuh layar untuk isi air</div></div></div>`
+},
+{
+  title:'Pilih jumlah', note:'Kartu dibangun dari ListVolume. Satu sentuhan kartu langsung ke pembayaran. Bilas tidak dipilih pelanggan: berjalan otomatis setelah lunas bila aktif di setting.',
+  bullets:['Kartu besar: angka liter + harga','Target sentuh ≥ 15 mm di layar 7"','Batal / kembali selalu di kiri atas'],
+  html:()=>`<div class="k">${nav(1,'Pilih')}${steps(1)}
+    <div class="h">Mau isi <span>berapa liter?</span></div>
+    <div class="tiles">
+      <div class="tile big"><span class="tag">Paling laris</span>${I.gallon.replace('<svg','<svg class="ico"')}
+        <div class="meta"><div><div class="vol">19<small>L</small></div><div class="nm">Galon penuh</div></div><div class="rp">Rp 9.500</div></div></div>
+      <div class="tile"><div><div class="vol">10<small>L</small></div><div class="nm">Setengah galon</div></div><div class="rp">Rp 5.000</div></div>
+      <div class="tile"><div><div class="vol">5<small>L</small></div><div class="nm">Jeriken kecil</div></div><div class="rp">Rp 2.500</div></div>
+    </div>
+    <div class="note">${I.info}Pastikan wadah bersih dan tutupnya sudah dibuka.</div></div>`
+},
+{
+  title:'Bayar QRIS', note:'QR dari GET /api/generate-qris (berlaku 7 menit), mesin polling /api/CekPymentLokal. Bila pembeli memilih tunai, petugas menekan "Bayar tunai ke petugas".',
+  bullets:['Ringkasan pesanan di atas QR','Tombol tunai bergaris putus agar beda dari aksi pelanggan','Batal / kedaluwarsa = QR dibatalkan, kembali ke pilih jumlah'],
+  html:()=>`<div class="k">${step3(2,'Bayar')}${steps(2)}${paySum}
+    <div class="card qrwrap"><div class="qr">${fakeQR()}</div><div class="qris">QR<span>IS</span> · Scan dengan aplikasi apa saja</div>
+      <div class="timer"><div class="t"><span>Berlaku</span><b>05:48</b></div><div class="track"><i></i></div></div></div>
+    <div class="wait"><i class="dot"></i>Menunggu pembayaran…</div>
+    <div class="alt">${I.cash}Bayar tunai ke petugas</div>
+    <div class="btn ghost">Batal</div></div>`
+},
+{
+  title:'Konfirmasi tunai', note:'Popup sederhana yang dioperasikan petugas. Ya = QR dibatalkan, transaksi dicatat TUNAI atas nama petugas login. Tidak = kembali ke layar QR.',
+  bullets:['Nominal ditulis besar di pertanyaan','Hanya dua pilihan: Tidak / Ya, sudah','Tanpa PIN (keputusan: dianggap aman untuk sekarang)'],
+  html:()=>`<div class="k" style="opacity:.6">${step3(2,'Bayar')}${steps(2)}${paySum}
+    <div class="card qrwrap"><div class="qr">${fakeQR()}</div></div></div>
+    <div class="dim"></div>
+    <div style="position:absolute;left:6cqw;right:6cqw;top:50%;transform:translateY(-50%);background:#fff;border-radius:7cqw;padding:7cqw 6cqw 6cqw;display:flex;flex-direction:column;gap:4cqw;align-items:center;text-align:center">
+      <div class="opt-ico" style="width:18cqw;height:18cqw;border-radius:6cqw;background:var(--ok-50);color:var(--ok)">${I.cash}</div>
+      <div><div class="label">Pembayaran tunai</div><div class="h" style="font-size:7cqw;margin-top:2cqw">Uang <span>Rp 9.500</span> sudah diterima?</div></div>
+      ${who}
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:2.4cqw;width:100%"><div class="btn ghost" style="min-height:15cqw">Tidak</div><div class="btn ok" style="min-height:15cqw;font-size:4cqw">${I.check}Ya, sudah</div></div>
+    </div>`
+},
+{
+  title:'Bayar saat offline', note:'Internet putus: QRIS tidak bisa dibuat, jadi hanya tunai. Transaksi disimpan di antrean lokal dan dikirim otomatis begitu tersambung lagi.',
+  bullets:['Banner kuning menjelaskan kenapa QRIS hilang','Satu tombol besar untuk petugas → popup konfirmasi tunai yang sama','Mesin tetap jalan: konfigurasi, iklan, dan menu dari cache'],
+  html:()=>`<div class="k">${brand(offlinePill)}${steps(2)}
+    <div class="card sum"><div><div class="label">Galon 19 L</div><div class="rp">Rp 9.500</div></div><span class="pill">Tunai</span></div>
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4cqw;text-align:center;background:#fffbeb;border:.4cqw solid #fde68a;border-radius:6cqw;padding:6cqw">
+      <div class="warn-ico">${I.warn}</div>
+      <div class="h" style="font-size:7cqw">QRIS sedang <span style="color:#b45309">tidak tersedia</span></div>
+      <div class="sub">Mesin sedang offline. Silakan bayar tunai ke petugas.</div></div>
+    <div class="btn ok">${I.cash}Tunai diterima</div>
+    <div class="btn ghost">Batal</div></div>`
+},
+{
+  title:'Bilas — balik wadah', note:'SOP, tidak ditanyakan: muncul otomatis setelah lunas bila setting bilas aktif (durasi > 0). Bila tidak aktif, langsung ke layar isi. Galon dibalik (mulut di bawah) di atas nozel bilas; air disemprot dari bawah. Sesi 1 = firtsTimeAktif detik, jeda timeNonaktif, sesi 2 = secondTimeAktif detik.',
+  bullets:['Ilustrasi galon terbalik di atas nozel','Rencana 2 siklus terlihat sejak awal','Mulai bilas hanya lewat tombol, tidak otomatis'],
+  html:()=>`<div class="k">${step3(3,'Bilas')}${steps(3)}
+    <span class="chip">${I.check}Pembayaran diterima</span>
+    <div><div class="h">Balik galon, <span>mulut di bawah</span></div><div class="sub" style="margin-top:2cqw">Letakkan terbalik di atas nozel bilas.</div></div>
+    <div class="illu"><svg viewBox="0 0 200 220" fill="none">
+      <g transform="translate(145 150) rotate(180) scale(1.5)">${gallonUp()}</g>
+      <path d="M100 196v-36M86 196l-8-30M114 196l8-30" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 7"/>
+      <rect x="88" y="196" width="24" height="12" rx="3" fill="#94a3b8"/><rect x="20" y="208" width="160" height="8" rx="4" fill="#cbd5e1"/></svg></div>
+    <div class="cycle"><div>Bilas 1<b>20 detik</b></div><div>Bilas 2<b>20 detik</b></div></div>
+    <div class="btn pri">${I.spray}Mulai bilas</div></div>`
+},
+{
+  title:'Bilas berjalan', note:'Hitung mundur per siklus, jeda otomatis di antaranya. Tombol Jeda tetap tersedia.',
+  bullets:['Siklus aktif biru, yang selesai hijau','Peringatan: jangan angkat galon saat semprot','Selesai 2 siklus → layar letakkan wadah'],
+  html:()=>`<div class="k">${brand(`<span class="pill"><i class="dot" style="background:var(--blue)"></i>Membilas</span>`)}
+    <div class="center"><div class="label">Bilas 1 dari 2</div><div class="h" style="margin-top:1.6cqw">Sedang <span>membilas…</span></div></div>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#e2e8f0" stroke-width="10" fill="none"/>
+      <circle cx="60" cy="60" r="52" stroke="#2563eb" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="130" transform="rotate(-90 60 60)"/></svg>
+      <div class="val"><b>12</b><span>detik lagi</span></div></div>
+    <div class="cycle"><div class="on">Bilas 1<b>Berjalan</b></div><div>Bilas 2<b>20 detik</b></div></div>
+    <div class="note">${I.info}Jangan angkat galon saat air menyemprot.</div>
+    <div class="btn stop">${I.pause}Jeda</div></div>`
+},
+{
+  title:'Letakkan wadah', note:'Setelah bilas (atau langsung setelah lunas bila setting bilas tidak aktif), galon ditegakkan di bawah keran lalu pelanggan menekan Mulai.',
+  bullets:['Chip status: "Bilas selesai", atau "Pembayaran diterima" bila bilas tidak aktif','Ilustrasi posisi wadah di bawah keran','Tombol Mulai menunggu tanpa batas waktu (sudah dibayar)'],
+  html:()=>`<div class="k">${step3(3,'Isi')}${steps(3)}
+    <span class="chip">${I.check}Bilas selesai</span>
+    <div><div class="h">Tegakkan galon <span>di bawah keran</span></div><div class="sub" style="margin-top:2cqw">Tekan Mulai kalau sudah siap.</div></div>
+    <div class="illu"><svg viewBox="0 0 200 220" fill="none">
+      <rect x="40" y="0" width="120" height="40" rx="12" fill="#e2e8f0"/><rect x="92" y="40" width="16" height="22" rx="4" fill="#94a3b8"/>
+      <path d="M100 66v16" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 8"/>
+      <g transform="translate(55 86) scale(1.5)">${gallonUp()}</g>
+      <rect x="20" y="206" width="160" height="10" rx="5" fill="#cbd5e1"/></svg></div>
+    <div class="btn ok">${I.play}Mulai isi</div></div>`
+},
+{
+  title:'Mengisi', note:'Angka liter berjalan dari flow sensor lokal. Tombol Jeda besar dan merah untuk keadaan darurat.',
+  bullets:['Liter terisi sebagai angka terbesar','Sisa liter dan perkiraan waktu','Jeda → muncul tombol Lanjut / Selesai'],
+  html:()=>`<div class="k">${brand(`<span class="pill"><i class="dot" style="background:var(--blue)"></i>Mengisi</span>`)}
+    <div class="center"><div class="label">Galon 19 L</div><div class="h" style="margin-top:1.6cqw">Sedang <span>mengisi…</span></div></div>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#e2e8f0" stroke-width="10" fill="none"/>
+      <circle cx="60" cy="60" r="52" stroke="url(#g)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="114" transform="rotate(-90 60 60)"/>
+      <defs><linearGradient id="g"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs></svg>
+      <div class="val"><b>12,4</b><span>dari 19 liter</span></div></div>
+    <div class="stats"><div><span class="label">Sisa</span><b>6,6 L</b></div><div><span class="label">Waktu</span><b>±0:40</b></div><div><span class="label">Dibayar</span><b>9.500</b></div></div>
+    <div class="btn stop">${I.pause}Jeda</div></div>`
+},
+{
+  title:'Selesai + nota', note:'Transaksi disimpan lokal dulu, lalu dikirim (PushLog2) dengan user_id petugas. Nota dicetak langsung ke printer Bluetooth; nomor RCP dan audit cetak/cetak ulang ikut dikirim ke app.insaf.id.',
+  bullets:['Pratinjau nota 80 mm / 48 kolom (format InsafPrint v3 + baris Bayar)','Tombol cetak disembunyikan bila printer tidak terhubung','Kembali ke idle otomatis setelah 15 detik'],
+  html:()=>`<div class="k">${brand(online)}
+    <div class="center" style="display:flex;flex-direction:column;align-items:center;gap:2cqw">
+      <div class="done-ico" style="width:16cqw;height:16cqw;box-shadow:0 0 0 2.4cqw var(--ok-50)">${I.checkW}</div>
+      <div class="h" style="font-size:7cqw">Selesai! <span>19 L</span> terisi</div><div class="sub">Silakan ambil galon Anda.</div></div>
+    <div class="grow" style="display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:6cqw;padding:3cqw">${nota()}</div>
+    <div class="prn">${I.printer}Printer RPP02N terhubung</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw"><div class="btn pri" style="min-height:14cqw;font-size:3.8cqw">${I.printer}Cetak nota</div><div class="btn ghost" style="min-height:14cqw">Selesai</div></div></div>`
+},
+{
+  title:'Menu petugas', note:'Dibuka dengan tekan lama pojok kiri atas layar idle selama 3 detik. Rekap shift, printer, antrean sinkron, cetak ulang nota. Item Perawatan hanya untuk teknisi (role 2).',
+  bullets:['Rekap shift dipisah QRIS vs tunai (untuk setor kas)','Cetak ulang nota terakhir → tercatat sebagai audit reprint','Antrean sinkron: transaksi yang belum terkirim saat offline'],
+  html:()=>`<div class="k">${brand(who)}
+    <div class="h" style="font-size:7cqw">Menu <span>petugas</span></div>
+    <div class="kpi"><div><span>Transaksi</span><b>23</b></div><div><span>Liter</span><b>412 L</b></div><div><span>QRIS</span><b>178.500</b></div><div><span>Tunai</span><b>40.000</b></div></div>
+    <div class="menu">
+      <div class="mi"><div class="opt-ico">${I.printer}</div><div class="t"><b>Printer Bluetooth</b><span>RPP02N · 80 mm · cetak tes</span></div><span class="v ok">Terhubung</span></div>
+      <div class="mi"><div class="opt-ico">${I.report}</div><div class="t"><b>Cetak ulang nota</b><span>RCP-20261116-WS-0142-0231 · 09:42</span></div><span class="v">›</span></div>
+      <div class="mi"><div class="opt-ico">${I.sync}</div><div class="t"><b>Antrean sinkron</b><span>Transaksi saat offline</span></div><span class="v ok">0 tertunda</span></div>
+      <div class="mi"><div class="opt-ico">${I.wrench}</div><div class="t"><b>Perawatan</b><span>Khusus teknisi · uji pompa, katup, bilas</span></div><span class="v">›</span></div>
+    </div>
+    <div class="grow"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw"><div class="btn ghost">${I.logout}Ganti petugas</div><div class="btn ghost">Ke pelanggan</div></div></div>`
+},
+{
+  title:'Tidak tersedia', note:'Muncul saat device disuspend dari dashboard, mesin error (sensor/pompa), atau teknisi sedang perawatan. Offline TIDAK memicu layar ini (mesin tetap jual tunai). Batas liter service hanya jadi alert di dashboard.',
+  bullets:['Latar gelap: beda jelas dari mode normal','Alasan dalam satu kalimat, sesuai penyebab','Kontak pengelola + ID mesin untuk lapor'],
+  html:()=>`<div class="k dark">${brand(`<span class="pill"><i class="dot" style="background:var(--warn)"></i>Berhenti</span>`).replace('<b>Insaf','<b style="color:#fff">Insaf')}
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:5cqw">
+      <div class="warn-ico">${I.warn}</div>
+      <div><div class="h" style="color:#fff">Mesin sedang <span style="color:#60a5fa">tidak tersedia</span></div><div class="sub" style="margin-top:2.4cqw">Sedang perawatan rutin. Silakan kembali sebentar lagi.</div></div>
+    </div>
+    <div class="contact"><div><div class="label">Pengelola depo</div><b>0812-0000-0000</b></div><span class="pill">ID · WS-0142</span></div></div>`
+},
+];
+
+const TOK = [['--blue','Primary · blue-600'],['--indigo','Gradien · indigo-700'],['--navy','Brand · #0a4b8f'],['--ink','Teks · slate-800'],['--muted','Teks 2 · slate-500'],['--line','Garis · slate-200'],['--bg','Latar · slate-50'],['--night','Gelap · slate-900'],['--ok','Sukses · emerald-500'],['--warn','Peringatan · amber-500'],['--bad','Bahaya · rose-500']];
+document.getElementById('tokens').innerHTML = TOK.map(([v,n])=>`<span class="tok"><i style="background:var(${v})"></i>${n.split(' · ')[0]} <small>${n.split(' · ')[1]}</small></span>`).join('')
+  + `<span class="tok" style="padding-left:10px">Font <small>Plus Jakarta Sans 600/800</small></span><span class="tok" style="padding-left:10px">Radius <small>kartu 6% lebar · tombol 5%</small></span>`;
+
+document.getElementById('board').innerHTML = SCREENS.map((s,i)=>`<section class="row">
+  <div><h2><b>${i+1}</b>${s.title}</h2><p>${s.note}</p><ul>${s.bullets.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+  <div class="frames">
+    <figure class="dev d7"><div class="bezel"><div class="fit"><div class="scr s7">${s.html()}</div></div></div><figcaption>7" · 480×800</figcaption></figure>
+    <figure class="dev d10"><div class="bezel"><div class="fit"><div class="scr s10">${s.html()}</div></div></div><figcaption>10,1" · 800×1280</figcaption></figure>
+  </div></section>`).join('');
+
+function applyZoom(z){
+  document.querySelectorAll('.scr').forEach(el=>{
+    const [w,h] = el.classList.contains('s7') ? [480,800] : [800,1280]; // offsetWidth = 0 saat frame disembunyikan
+    el.style.transform=`scale(${z})`;
+    el.parentElement.style.width=w*z+'px';
+    el.parentElement.style.height=h*z+'px';
+  });
+}
+function seg(id, fn){
+  const g=document.getElementById(id);
+  g.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+    g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); fn(b.dataset.v);});
+}
+seg('size',v=>document.body.dataset.size=v);
+seg('zoom',v=>applyZoom(+v));
+applyZoom(.5);
+</script>
+</body>
+</html>

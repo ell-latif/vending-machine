@@ -1,0 +1,5 @@
+{
+  "arduino.port": "COM13",
+  "arduino.monitor.port": "COM13",
+  "arduino.monitor.baudRate": 115200
+}

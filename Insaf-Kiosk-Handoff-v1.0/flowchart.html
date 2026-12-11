@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowchart Kiosk Insaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2563eb;--indigo:#4338ca;--ink:#1e293b;--ink-2:#334155;--muted:#64748b;--faint:#94a3b8;
+  --line:#e2e8f0;--soft:#f1f5f9;--bg:#f8fafc;--card:#fff;--night:#0f172a;
+  --wire:#94a3b8;
+  /* warna per jenis langkah */
+  --ui:#2563eb;--ui-bg:#eff6ff;--proc:#64748b;--proc-bg:#fff;--api:#059669;--api-bg:#ecfdf5;
+  --hw:#d97706;--hw-bg:#fffbeb;--new:#e11d48;--new-bg:#fff1f2;--dec:#4338ca;--dec-bg:#eef2ff;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#e9eef2;color:var(--ink);line-height:1.5}
+a{color:var(--blue)}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 80px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px}
+header{grid-column:1/-1}
+h1{font-size:26px;font-weight:800;letter-spacing:-.03em;text-transform:uppercase}
+h1 span{color:var(--blue)}
+header p{color:var(--muted);font-size:14px;max-width:780px;margin-top:6px}
+nav{position:sticky;top:16px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+nav b{display:block;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:0 0 8px 8px}
+nav a{display:block;font-size:13px;font-weight:700;color:var(--ink-2);text-decoration:none;padding:6px 8px;border-radius:10px}
+nav a:hover{background:var(--soft);color:var(--blue)}
+main{display:grid;gap:22px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;min-width:0}
+section h2{font-size:17px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+section h2 b{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:9px;background:var(--night);color:#fff;font-size:12px}
+.lead{color:var(--muted);font-size:14px;margin:8px 0 18px;max-width:760px}
+h3{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:22px 0 12px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:5px}
+
+/* Legenda */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700}
+.legend i{width:14px;height:14px;border-radius:4px;display:block;border-left:4px solid}
+
+/* ===== Flow: jalur utama (kiri) + jalan keluar samping (kanan) ===== */
+.flow{--spine:320px;--hook:22px;--gap:12px}
+.fr{display:grid;grid-template-columns:var(--spine) minmax(0,1fr);align-items:stretch}
+.fr > .sp{display:flex;flex-direction:column}
+.fr > .sd,.fr > .nosd{align-self:start}
+.fill{flex:1;width:2px;min-height:0;background:var(--wire);margin:0 auto}
+.node{position:relative;background:var(--t-bg);border:1.5px solid var(--line);border-left:5px solid var(--t);border-radius:14px;padding:10px 14px 11px;display:flex;gap:10px;align-items:flex-start}
+.node .id{flex:none;font-size:11px;font-weight:800;color:var(--t);background:#fff;border:1.5px solid var(--t);border-radius:8px;padding:1px 6px;margin-top:1px;font-variant-numeric:tabular-nums}
+.node .tx{font-size:14px;font-weight:700;color:var(--ink)}
+.node .sb{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+.node .kind{display:block;font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--t);margin-bottom:1px}
+.t-ui{--t:var(--ui);--t-bg:var(--ui-bg)}.t-proc{--t:var(--proc);--t-bg:var(--proc-bg)}.t-api{--t:var(--api);--t-bg:var(--api-bg)}
+.t-hw{--t:var(--hw);--t-bg:var(--hw-bg)}.t-new{--t:var(--new);--t-bg:var(--new-bg)}.t-dec{--t:var(--dec);--t-bg:var(--dec-bg)}
+.t-dec .tx::before{content:"?";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--dec);color:#fff;font-size:11px;margin-right:6px;transform:rotate(45deg) scale(.85)}
+.t-end{--t:var(--night);--t-bg:var(--night)}
+.t-end .tx{color:#fff}.t-end .id{background:var(--night);color:#fff;border-color:#475569}.t-end .kind{color:#94a3b8}
+/* panah turun */
+.dn{position:relative;height:38px}
+.dn::before{content:"";position:absolute;left:calc(var(--spine)/2 - 1px);top:0;bottom:7px;width:2px;background:var(--wire)}
+.dn::after{content:"";position:absolute;left:calc(var(--spine)/2 - 6px);bottom:0;border:6px solid transparent;border-top:8px solid var(--wire);border-bottom:0}
+.dn span{position:absolute;left:calc(var(--spine)/2 + 10px);top:9px;font-size:11px;font-weight:800;color:var(--ui);background:var(--ui-bg);border-radius:99px;padding:1px 9px}
+/* jalan keluar samping */
+.sd{display:grid;gap:var(--gap)}
+.ex{position:relative;padding-left:44px}
+.ex::before{content:"";position:absolute;left:0;top:var(--hook);width:36px;height:2px;background:var(--wire)}
+.ex::after{content:"";position:absolute;left:32px;top:calc(var(--hook) - 5px);border:6px solid transparent;border-left:8px solid var(--wire);border-right:0}
+.ex:not(:last-child){background:linear-gradient(var(--wire),var(--wire)) 0 var(--hook)/2px calc(100% - var(--hook) + var(--gap)) no-repeat}
+.ex:not(:first-child){box-shadow:inset 2px 0 0 0 transparent}
+.ex:not(:first-child) .stub{position:absolute;left:0;top:calc(-1 * var(--gap));height:calc(var(--hook) + var(--gap));width:2px;background:var(--wire)}
+.exc{background:var(--bg);border:1.5px dashed #cbd5e1;border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.exl{justify-self:start;font-size:11px;font-weight:800;color:var(--ink-2);background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:2px 10px}
+.exc .node{padding:7px 11px 8px;border-radius:11px}
+.exc .node .tx{font-size:13px}
+.end{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;border-radius:9px;padding:4px 10px}
+.end.goto{background:#e0e7ff;color:#3730a3}
+.end.next{background:var(--api-bg);color:#047857}
+.end.stop{background:var(--soft);color:var(--ink-2)}
+
+/* Lajur percakapan QRIS */
+.lanes{--c:3;position:relative;display:grid;gap:6px;padding-bottom:6px;
+  background:linear-gradient(90deg,transparent calc(16.66% - 1px),#cbd5e1 calc(16.66% - 1px),#cbd5e1 calc(16.66% + 1px),transparent calc(16.66% + 1px),transparent calc(50% - 1px),#cbd5e1 calc(50% - 1px),#cbd5e1 calc(50% + 1px),transparent calc(50% + 1px),transparent calc(83.33% - 1px),#cbd5e1 calc(83.33% - 1px),#cbd5e1 calc(83.33% + 1px),transparent calc(83.33% + 1px))}
+.lane-h{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:sticky;top:0;z-index:1}
+.lane-h div{justify-self:center;background:var(--night);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:7px 14px;text-align:center}
+.lane-h small{display:block;font-size:10px;color:#94a3b8;font-weight:700}
+.msg{display:grid;grid-template-columns:repeat(3,1fr);min-height:44px;align-items:center}
+.msg .bar{position:relative;height:40px}
+.msg .bar i{position:absolute;top:26px;height:2px;background:var(--blue);left:calc(50% / var(--span));right:calc(50% / var(--span))}
+.msg .bar.back i{background:var(--api);background:repeating-linear-gradient(90deg,var(--api) 0 6px,transparent 6px 10px)}
+.msg .bar i::after{content:"";position:absolute;top:-5px;border:6px solid transparent}
+.msg .bar.r i::after{right:-2px;border-left:8px solid var(--blue);border-right:0}
+.msg .bar.l i::after{left:-2px;border-right:8px solid var(--api);border-left:0}
+.msg .bar span{position:absolute;left:0;right:0;top:2px;text-align:center;font-size:12px;font-weight:700;color:var(--ink-2)}
+.msg .bar span b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--night);color:#fff;font-size:10px;margin-right:5px}
+.msg .self{justify-self:center;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--ink-2);text-align:center;max-width:95%}
+.msg .self b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--night);color:#fff;font-size:10px;margin-right:5px}
+.loopnote{grid-column:1/-1;justify-self:start;margin-left:8%;font-size:11px;font-weight:800;color:var(--dec);background:var(--dec-bg);border-radius:8px;padding:3px 10px}
+
+/* Loop latar: tiga kolom */
+.loops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:640px){.loops{grid-template-columns:1fr}}
+.loop{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;--spine:100%}
+.loop h4{font-size:13px;font-weight:800;margin-bottom:10px}
+.loop h4 small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.loop .fr{grid-template-columns:1fr}
+.loop .dn::before{left:calc(50% - 1px)}.loop .dn::after{left:calc(50% - 6px)}.loop .dn span{left:calc(50% + 10px)}
+.loop .sd{margin-top:8px}.loop .ex{padding-left:0}.loop .ex::before,.loop .ex::after{display:none}
+
+/* Menu petugas */
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.menu div{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px}
+.menu b{display:block;font-size:14px;font-weight:800}
+.menu p{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--soft);vertical-align:top}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.g-ok{background:#ecfdf5;color:#047857}.g-warn{background:#fffbeb;color:#92400e}.g-new{background:#fff1f2;color:#be123c}
+ul.notes{margin:14px 0 0 18px;font-size:13px;color:var(--ink-2)}
+ul.notes li{margin:4px 0}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr} nav{position:static}
+  .flow{--spine:100%}
+  .fr{grid-template-columns:1fr}
+  .sd{margin:8px 0 0 18px}
+  .ex{padding-left:18px}.ex::before{width:14px}.ex::after{left:10px}
+  .dn span{left:calc(50% + 10px)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Flowchart <span>Kiosk Vending Insaf</span></h1>
+  <p>Alur aplikasi layar sentuh di mesin isi ulang air, untuk developer. Disusun 16 Nov 2026. Cara membaca: <b>jalur utama selalu lurus ke bawah</b>; cabang keluar ke kanan dan diakhiri tujuan yang jelas (↩ kembali / → lanjut / ■ berhenti). Nomor langkah dipakai untuk rujukan. Mockup layar: <a href="index.html">index.html</a> · Rincian data: <a href="kebutuhan-fitur.md">kebutuhan-fitur.md</a>.</p>
+  <div class="legend">
+    <span><i style="background:var(--ui-bg);border-color:var(--ui)"></i>Layar</span>
+    <span><i style="background:var(--dec-bg);border-color:var(--dec)"></i>Pertanyaan / cek</span>
+    <span><i style="background:#fff;border-color:var(--proc)"></i>Logika aplikasi</span>
+    <span><i style="background:var(--api-bg);border-color:var(--api)"></i>API (sudah ada)</span>
+    <span><i style="background:var(--new-bg);border-color:var(--new)"></i>API baru (belum ada)</span>
+    <span><i style="background:var(--hw-bg);border-color:var(--hw)"></i>Hardware ESP32 / printer</span>
+  </div>
+</header>
+
+<nav>
+  <b>Isi</b>
+  <a href="#f1">1. Peta besar</a>
+  <a href="#f2">2. Menyalakan & login</a>
+  <a href="#f3">3. Transaksi pelanggan</a>
+  <a href="#f4">4. Pembayaran QRIS</a>
+  <a href="#f5">5. Bilas & isi</a>
+  <a href="#f6">6. Cetak nota</a>
+  <a href="#f7">7. Proses latar</a>
+  <a href="#f8">8. Menu petugas</a>
+  <a href="#f9">9. Daftar API</a>
+  <a href="#f10">10. Data di mesin</a>
+</nav>
+
+<main>
+<section id="f1"><h2><b>1</b>Peta besar</h2>
+<p class="lead">Urutan layar dari mesin menyala sampai melayani pelanggan. Tiap kotak besar dijelaskan rinci di bagian berikutnya.</p>
+<div class="flow" id="flow1"></div>
+</section>
+
+<section id="f2"><h2><b>2</b>Menyalakan mesin & login petugas</h2>
+<p class="lead">Hanya user yang ditugaskan ke mesin ini (<code>user_devices</code>) yang boleh masuk. Teknisi dan super admin otomatis boleh di semua mesin. Token login yang sama dipakai untuk semua API termasuk nota.</p>
+<div class="flow" id="flow2"></div>
+</section>
+
+<section id="f3"><h2><b>3</b>Transaksi pelanggan</h2>
+<p class="lead">Satu transaksi = satu pembelian. QRIS butuh internet; saat offline hanya tunai. Bilas adalah SOP: berjalan otomatis bila aktif di setting, tanpa ditanyakan.</p>
+<div class="flow" id="flow3"></div>
+<ul class="notes">
+  <li><b>Tunai</b>: kirim <code>paymentMethod=OFFLINE</code> eksplisit (default PushLog2 = <code>QRIS|ONLINE</code>).</li>
+  <li><b>QRIS</b>: kirim <code>orderID</code> dan <code>contractID</code> dari respons generate-qris.</li>
+  <li><code>user_id</code> = petugas yang login · <code>totalLitter</code> = total liter · <code>totalGalon</code> = jumlah galon · <code>totalHarga</code> = harga paket.</li>
+</ul>
+</section>
+
+<section id="f4"><h2><b>4</b>Pembayaran QRIS — siapa bicara dengan siapa</h2>
+<p class="lead">Kiosk tidak pernah bicara langsung ke Winpay. Garis biru = permintaan, garis hijau putus-putus = jawaban.</p>
+<div class="lanes" id="lanes"></div>
+</section>
+
+<section id="f5"><h2><b>5</b>Bilas & pengisian (hardware)</h2>
+<p class="lead">Durasi bilas dari <code>GetLastValue</code>: sesi 1 = <code>firtsTimeAktif</code>, jeda = <code>timeNonaktif</code>, sesi 2 = <code>secondTimeAktif</code> (detik). Galon terbalik di atas nozel, air menyembur dari bawah. Pengisian berhenti berdasarkan flow sensor.</p>
+<h3>A. Bilas (SOP, otomatis bila aktif)</h3>
+<div class="flow" id="flow5a"></div>
+<h3>B. Pengisian</h3>
+<div class="flow" id="flow5b"></div>
+<ul class="notes">
+  <li>Semua katup wajib tertutup saat boot, saat error, dan saat aplikasi macet (watchdog ESP32).</li>
+  <li>Kalibrasi flow sensor (pulsa per liter) disimpan di konfigurasi mesin, bukan di kode.</li>
+</ul>
+</section>
+
+<section id="f6"><h2><b>6</b>Cetak nota</h2>
+<p class="lead">Printer thermal Bluetooth Classic (Iware IW-J200BT / "RPP02N"), kertas 80 mm, 48 karakter per baris, ESC/POS. Sambung → cetak → putus setiap kali, karena printer hanya menerima satu koneksi.</p>
+<div class="flow" id="flow6"></div>
+<table style="margin-top:18px"><tr><th>Bagian nota</th><th>Isi</th></tr>
+<tr><td>Kepala</td><td>Logo, AIR MINUM ISI ULANG BERKUALITAS, alamat + WA depo</td></tr>
+<tr><td>Info</td><td>No (RCP), Tgl, Operator (nama petugas)</td></tr>
+<tr><td>Item</td><td>Nama dari <code>listvolume.keterangan</code>, lalu <code>qty x harga … subtotal</code></td></tr>
+<tr><td>Kaki</td><td>TOTAL, <b>Bayar: QRIS / TUNAI</b>, terima kasih. Bilas tidak ditulis.</td></tr></table>
+</section>
+
+<section id="f7"><h2><b>7</b>Proses latar (selama petugas login)</h2>
+<p class="lead">Empat proses berjalan terus di belakang layar tanpa mengganggu pelanggan. Mesin tetap jualan saat offline; semua data menunggu di antrean lokal.</p>
+<div class="loops" id="loops"></div>
+<ul class="notes">
+  <li>PushLogHistory saat ini tanpa dedup: wajib tambah <code>client_txn_id</code> unik di server sebelum kiosk dipakai.</li>
+  <li>Status online di dashboard pindah ke <code>last_seen</code> dari heartbeat. Batas liter service hanya jadi <b>alert di dashboard</b>; kiosk tidak memblokir penjualan.</li>
+</ul>
+</section>
+
+<section id="f8"><h2><b>8</b>Menu petugas</h2>
+<p class="lead">Dibuka dengan menekan lama pojok kiri atas layar idle selama 3 detik (logo tidak tampil saat iklan layar penuh).</p>
+<div class="menu">
+  <div><b>Rekap shift</b><p>Jumlah transaksi, liter, total QRIS dan total tunai (untuk setor kas).</p></div>
+  <div><b>Printer Bluetooth</b><p>Status, pilih printer yang sudah dipasangkan, cetak tes.</p></div>
+  <div><b>Cetak ulang nota</b><p>Nota terakhir/terpilih. Tercatat sebagai audit <i>reprint</i>.</p></div>
+  <div><b>Antrean sinkron</b><p>Jumlah transaksi tertunda, tombol kirim sekarang.</p></div>
+  <div><b>Perawatan</b><p>Khusus teknisi (role 2) dan super admin (role 1): uji pompa, katup, bilas, kalibrasi flow.</p></div>
+  <div><b>Ganti petugas</b><p><code>POST /api/logout</code> → kembali ke layar login.</p></div>
+</div>
+</section>
+
+<section id="f9"><h2><b>9</b>Daftar API</h2>
+<p class="lead">Semua di <code>https://app.insaf.id/api</code>, header <code>Authorization: Bearer &lt;token&gt;</code> dan <code>Accept: application/json</code>.</p>
+<table>
+<tr><th>Endpoint</th><th>Dipakai di</th><th>Status</th></tr>
+<tr><td><code>POST /login</code> · <code>POST /logout</code> · <code>GET /profile</code></td><td>2.4–2.8, ganti petugas, cek suspend</td><td><span class="tag g-ok">Ada</span></td></tr>
+<tr><td><code>GET /GetLastValue?id_device=</code></td><td>2.9, proses latar C</td><td><span class="tag g-warn">Tambah timeNonaktif</span></td></tr>
+<tr><td><code>GET /GetIklan</code> + unduh <code>/assesst/img/iklan/&lt;file&gt;</code></td><td>2.9, proses latar D</td><td><span class="tag g-warn">Parse manual</span></td></tr>
+<tr><td><code>GET /generate-qris</code></td><td>3.4</td><td><span class="tag g-warn">Harga dari server</span></td></tr>
+<tr><td><code>GET /CekPymentLokal</code> · <code>GET /cek-payment</code></td><td>3.6</td><td><span class="tag g-ok">Ada</span></td></tr>
+<tr><td><code>POST /PushLog2</code></td><td>3.12</td><td><span class="tag g-ok">Ada</span></td></tr>
+<tr><td><code>POST /PushLogHistory</code></td><td>Proses latar A</td><td><span class="tag g-warn">Tambah dedup</span></td></tr>
+<tr><td>Batalkan order QR</td><td>3.6 (batal / tunai / waktu habis)</td><td><span class="tag g-new">Baru</span></td></tr>
+<tr><td><code>POST /heartbeat</code></td><td>Proses latar B</td><td><span class="tag g-new">Baru</span></td></tr>
+<tr><td>Receipt + audit print/reprint</td><td>6.8</td><td><span class="tag g-new">Baru</span></td></tr>
+</table>
+<ul class="notes"><li>Undian (<code>CekNumberUndian</code>, <code>InsertLogUndian</code>) <b>dinonaktifkan</b> di versi ini.</li></ul>
+</section>
+
+<section id="f10"><h2><b>10</b>Data yang disimpan di mesin</h2>
+<table>
+<tr><th>Data</th><th>Isi</th><th>Diperbarui</th></tr>
+<tr><td>Konfigurasi mesin</td><td>id_device, URL server, kalibrasi flow sensor, printer terpilih</td><td>Setup teknisi</td></tr>
+<tr><td>Sesi petugas</td><td>Token, profil, role, daftar petugas yang pernah login</td><td>Login / logout</td></tr>
+<tr><td>Cache server</td><td>ListVolume, timer bilas</td><td>Login + tiap 15 menit</td></tr>
+<tr><td>Iklan</td><td>File gambar + daftar putar (nama file, urutan)</td><td>Login + cek harian; file lama dihapus setelah daftar baru lengkap</td></tr>
+<tr><td>Antrean transaksi</td><td>client_txn_id, waktu, liter, galon, harga, metode bayar, order_number, user_id, status kirim</td><td>Tiap transaksi; dihapus setelah terkirim</td></tr>
+<tr><td>Antrean audit nota</td><td>Nomor RCP, client_txn_id, print/reprint, waktu, user_id</td><td>Tiap cetak</td></tr>
+<tr><td>Penghitung RCP</td><td>Nomor urut harian per mesin</td><td>Tiap nota baru, reset harian</td></tr>
+</table>
+</section>
+</main>
+</div>
+
+<script>
+/* Data flowchart. Jenis: ui, dec, proc, api, new, hw, end.
+   Langkah: {id, t, x (teks), s (sub), k (label jenis opsional), dn (label panah ke bawah), out: [{l, steps:[{t,x}], end:{type:'goto'|'next'|'stop', x}}]} */
+const KIND={ui:'Layar',dec:'Cek',proc:'Aplikasi',api:'API',new:'API baru',hw:'Hardware',end:'Akhir'};
+const esc=s=>s;
+function node(st, small){
+  return `<div class="node t-${st.t}">${st.id?`<span class="id">${st.id}</span>`:''}<div><span class="kind">${st.k||KIND[st.t]}</span><span class="tx">${st.x}</span>${st.s?`<span class="sb">${st.s}</span>`:''}</div></div>`;
+}
+const ICON={goto:'↩',next:'→',stop:'■'};
+function exit(o){
+  return `<div class="ex"><i class="stub"></i><div class="exc"><span class="exl">${o.l}</span>${(o.steps||[]).map(s=>node(s,true)).join('')}${o.end?`<span class="end ${o.end.type}">${ICON[o.end.type]} ${o.end.x}</span>`:''}</div></div>`;
+}
+function flow(el, steps){
+  document.getElementById(el).innerHTML = steps.map((st,i)=>{
+    const last=i===steps.length-1;
+    const row=`<div class="fr"><div class="sp">${node(st)}${last?'':'<i class="fill"></i>'}</div>${st.out?`<div class="sd">${st.out.map(exit).join('')}</div>`:'<div class="nosd"></div>'}</div>`;
+    const down = i<steps.length-1 ? `<div class="dn">${st.dn?`<span>${st.dn}</span>`:''}</div>` : '';
+    return row+down;
+  }).join('');
+}
+
+flow('flow1',[
+  {id:'A',t:'hw',x:'Mesin menyala',s:'Semua katup tertutup'},
+  {id:'B',t:'ui',x:'Login petugas',s:'Bagian 2'},
+  {id:'C',t:'ui',x:'Idle: iklan layar penuh',s:'Gambar dari penyimpanan mesin, diputar bergantian',
+    out:[{l:'Tekan lama pojok kiri atas 3 detik',steps:[{t:'ui',x:'Menu petugas',s:'Bagian 8'}],end:{type:'goto',x:'Kembali ke C'}},
+         {l:'Suspend / mesin error / perawatan',steps:[{t:'ui',x:'Layar "Tidak tersedia"'}],end:{type:'goto',x:'Kembali ke C saat pulih'}}],dn:'Pelanggan menyentuh layar'},
+  {id:'D',t:'ui',x:'Transaksi pelanggan',s:'Bagian 3 (pilih → bayar → bilas → isi → nota)'},
+  {id:'E',t:'end',x:'Kembali ke Idle (C)',s:'Proses latar (bagian 7) berjalan terus sejak B'},
+]);
+
+flow('flow2',[
+  {id:'2.1',t:'hw',x:'Mesin menyala'},
+  {id:'2.2',t:'dec',x:'id_device mesin sudah diisi?',dn:'Sudah',
+    out:[{l:'Belum',steps:[{t:'ui',x:'Layar setup teknisi',s:'Isi id_device + WiFi'}],end:{type:'goto',x:'Kembali ke 2.2'}}]},
+  {id:'2.3',t:'dec',x:'Ada token tersimpan yang masih berlaku?',s:'Token berlaku 30 hari',dn:'Tidak ada',
+    out:[{l:'Ada',end:{type:'next',x:'Langsung ke 2.6'}}]},
+  {id:'2.4',t:'ui',x:'Layar login petugas',s:'Email + password, chip petugas terakhir'},
+  {id:'2.5',t:'api',x:'POST /api/login',dn:'Berhasil',
+    out:[{l:'Gagal',steps:[{t:'ui',x:'Tampilkan alasan',s:'Password salah / akun tidak aktif'}],end:{type:'goto',x:'Kembali ke 2.4'}}]},
+  {id:'2.6',t:'dec',x:'Mesin online?',dn:'Online',
+    out:[{l:'Offline',steps:[{t:'proc',x:'Pakai profil & konfigurasi dari cache'}],end:{type:'next',x:'Langsung ke 2.10'}}]},
+  {id:'2.7',t:'api',x:'GET /api/profile',s:'Ambil allowDevice'},
+  {id:'2.8',t:'dec',x:'Mesin ini ada di allowDevice?',dn:'Ya, aktif',
+    out:[{l:'Tidak ada',steps:[{t:'ui',x:'Tolak',s:'"Akun tidak terdaftar di mesin ini"'}],end:{type:'goto',x:'Kembali ke 2.4'}},
+         {l:'Ada, tapi suspend',steps:[{t:'ui',x:'Layar "Tidak tersedia"'}],end:{type:'stop',x:'Berhenti sampai suspend dicabut'}}]},
+  {id:'2.9',t:'api',x:'GET /api/GetLastValue + GET /api/GetIklan',s:'Menu paket & timer bilas → cache. Iklan: unduh yang belum ada di mesin (proses latar D)'},
+  {id:'2.10',t:'end',x:'Layar Idle',s:'Mulai proses latar (bagian 7)'},
+]);
+
+flow('flow3',[
+  {id:'3.1',t:'ui',x:'Idle: pelanggan menyentuh layar'},
+  {id:'3.2',t:'ui',x:'Pilih jumlah',s:'Kartu paket dari ListVolume',dn:'Paket dipilih',
+    out:[{l:'Kembali / 30 detik tanpa sentuhan',end:{type:'goto',x:'Kembali ke 3.1'}}]},
+  {id:'3.3',t:'dec',x:'Mesin online?',dn:'Online',
+    out:[{l:'Offline — hanya tunai',steps:[{t:'ui',x:'Layar bayar offline',s:'"QRIS tidak tersedia, bayar tunai ke petugas"'},{t:'ui',x:'Petugas tekan "Tunai diterima"'},{t:'dec',x:'Popup: "Uang Rp X sudah diterima?"'}],end:{type:'next',x:'Ya → lanjut ke 3.7 · Tidak → tetap di layar ini'}}]},
+  {id:'3.4',t:'api',x:'GET /api/generate-qris',s:'Dapat order_number, contractId, qr_content',dn:'Berhasil',
+    out:[{l:'Gagal',end:{type:'next',x:'Perlakukan seperti offline (3.3)'}}]},
+  {id:'3.5',t:'ui',x:'Layar bayar QRIS',s:'QR + hitung mundur 7 menit'},
+  {id:'3.6',t:'api',x:'Cek status tiap 3 detik',s:'GET /api/CekPymentLokal (detail: bagian 4)',dn:'Status success',
+    out:[{l:'Pembeli memilih tunai',steps:[{t:'ui',x:'Petugas tekan "Bayar tunai ke petugas"'},{t:'dec',x:'Popup: "Uang Rp X sudah diterima?"'},{t:'new',x:'Ya → batalkan order QR'}],end:{type:'next',x:'Ya → lanjut ke 3.7 · Tidak → kembali ke 3.5'}},
+         {l:'Tekan Batal / waktu habis / gagal',steps:[{t:'new',x:'Batalkan order QR'}],end:{type:'goto',x:'Kembali ke 3.2'}}]},
+  {id:'3.7',t:'proc',x:'Lunas',s:'Catat metode: QRIS atau TUNAI'},
+  {id:'3.8',t:'dec',x:'Setting bilas aktif?',s:'firtsTimeAktif > 0',dn:'Aktif',
+    out:[{l:'Tidak aktif (durasi 0)',end:{type:'next',x:'Lewati bilas, langsung ke 3.10'}}]},
+  {id:'3.9',t:'hw',x:'Bilas 2× (SOP)',s:'Tidak ditanyakan ke pelanggan · bagian 5A'},
+  {id:'3.10',t:'hw',x:'Isi galon',s:'Tegakkan galon → Mulai isi · bagian 5B'},
+  {id:'3.11',t:'proc',x:'Simpan transaksi ke antrean lokal',s:'Selalu, online maupun offline'},
+  {id:'3.12',t:'api',x:'POST /api/PushLog2',
+    out:[{l:'Offline / gagal kirim',end:{type:'next',x:'Tetap di antrean, dikirim proses latar A'}}]},
+  {id:'3.13',t:'ui',x:'Selesai + pratinjau nota',
+    out:[{l:'Tekan "Cetak nota"',steps:[{t:'hw',x:'Cetak nota',s:'Bagian 6'}],end:{type:'goto',x:'Lalu ke 3.14'}}]},
+  {id:'3.14',t:'end',x:'Kembali ke Idle',s:'Tekan Selesai atau otomatis setelah 15 detik'},
+]);
+
+flow('flow5a',[
+  {id:'5.1',t:'ui',x:'Layar: balik galon, mulut di bawah',s:'Letakkan terbalik di atas nozel → tekan "Mulai bilas"'},
+  {id:'5.2',t:'hw',x:'Sesi 1: semprot selama firtsTimeAktif detik',s:'Buka katup bilas → tunggu → tutup',
+    out:[{l:'Tombol Jeda ditekan',steps:[{t:'hw',x:'Tutup katup, simpan sisa waktu'},{t:'ui',x:'Tampilkan tombol "Lanjut"'}],end:{type:'goto',x:'Lanjut → kembali ke langkah yang dijeda'}}]},
+  {id:'5.3',t:'proc',x:'Jeda selama timeNonaktif detik'},
+  {id:'5.4',t:'dec',x:'secondTimeAktif > 0?',dn:'Ya',
+    out:[{l:'Tidak',end:{type:'next',x:'Lewati sesi 2, ke 5.6'}}]},
+  {id:'5.5',t:'hw',x:'Sesi 2: semprot selama secondTimeAktif detik',s:'Jeda berlaku sama seperti 5.2'},
+  {id:'5.6',t:'end',x:'Bilas selesai → ke pengisian (5.7)'},
+]);
+
+flow('flow5b',[
+  {id:'5.7',t:'ui',x:'Layar: tegakkan galon di bawah keran',s:'Pelanggan menekan "Mulai isi"'},
+  {id:'5.8',t:'hw',x:'Reset hitungan flow sensor, buka katup isi + pompa'},
+  {id:'5.9',t:'dec',x:'Liter terukur sudah sama dengan liter paket?',s:'Dicek terus selama mengisi',dn:'Sudah',
+    out:[{l:'Tombol Jeda ditekan',steps:[{t:'hw',x:'Tutup katup + pompa'},{t:'ui',x:'Pilihan "Lanjut" / "Selesai"'}],end:{type:'goto',x:'Lanjut → kembali ke 5.8 (hitungan tidak di-reset) · Selesai → 5.10'}},
+         {l:'Air tidak mengalir 10 detik',steps:[{t:'hw',x:'Tutup katup + pompa'},{t:'ui',x:'Pesan error, panggil petugas'}],end:{type:'next',x:'Ke 5.10 dengan liter aktual'}}]},
+  {id:'5.10',t:'hw',x:'Tutup katup + matikan pompa'},
+  {id:'5.11',t:'end',x:'Catat liter aktual → kembali ke 3.11'},
+]);
+
+flow('flow6',[
+  {id:'6.1',t:'ui',x:'Tekan "Cetak nota" atau "Cetak ulang" (menu petugas)'},
+  {id:'6.2',t:'dec',x:'Transaksi sudah punya nomor RCP?',dn:'Sudah',
+    out:[{l:'Belum',steps:[{t:'proc',x:'Buat nomor lokal',s:'RCP-YYYYMMDD-ID MESIN-NNNN'}],end:{type:'next',x:'Lanjut ke 6.3'}}]},
+  {id:'6.3',t:'proc',x:'Susun teks nota 48 kolom'},
+  {id:'6.4',t:'hw',x:'Sambung ke printer yang dipasangkan',dn:'Tersambung',
+    out:[{l:'Gagal',steps:[{t:'ui',x:'"Printer mati atau belum dipasangkan"'}],end:{type:'stop',x:'Berhenti — transaksi tetap tersimpan'}}]},
+  {id:'6.5',t:'hw',x:'Cek status kertas',s:'Perintah DLE EOT',dn:'Kertas ada',
+    out:[{l:'Kertas habis',steps:[{t:'ui',x:'"Kertas printer habis"'}],end:{type:'stop',x:'Berhenti — bisa cetak ulang nanti'}}]},
+  {id:'6.6',t:'hw',x:'Kirim ESC/POS + potong kertas'},
+  {id:'6.7',t:'hw',x:'Putus koneksi printer'},
+  {id:'6.8',t:'new',x:'Catat audit print / reprint',s:'Masuk antrean lokal → dikirim ke app.insaf.id'},
+]);
+
+/* Lajur QRIS: kolom 1=Kiosk, 2=Server, 3=Winpay */
+const MSG=[
+  {f:1,to:2,x:'Minta QR (paket, petugas)'},
+  {f:2,to:3,x:'Buat QR, berlaku 7 menit'},
+  {f:3,to:2,x:'qr_content, contractId',back:1},
+  {f:2,to:1,x:'order_number, qr_content, expiredAt',back:1},
+  {self:1,x:'Tampilkan QR ke pelanggan'},
+  {self:3,x:'Pelanggan bayar lewat m-banking / e-wallet'},
+  {f:3,to:2,x:'Callback: pembayaran berhasil'},
+  {self:2,x:'orders.payment_status = success'},
+  {loop:'Diulang tiap 3 detik sampai success atau waktu habis'},
+  {f:1,to:2,x:'Cek status (CekPymentLokal)'},
+  {f:2,to:1,x:'payment_status',back:1},
+  {self:1,x:'Lunas → lanjut ke langkah 3.7'},
+];
+let n=0;
+document.getElementById('lanes').innerHTML = `<div class="lane-h"><div>Kiosk</div><div>app.insaf.id<small>server</small></div><div>Winpay<small>penyedia QRIS</small></div></div>` +
+ MSG.map(m=>{
+  if(m.loop) return `<div class="msg"><span class="loopnote">↻ ${m.loop}</span></div>`;
+  n++;
+  if(m.self) return `<div class="msg"><div class="self" style="grid-column:${m.self}"><b>${n}</b>${m.x}</div></div>`;
+  const a=Math.min(m.f,m.to), b=Math.max(m.f,m.to), span=b-a+1, dir=m.to>m.f?'r':'l';
+  return `<div class="msg"><div class="bar ${dir} ${m.back?'back':''}" style="grid-column:${a}/${b+1};--span:${span}"><span><b>${n}</b>${m.x}</span><i></i></div></div>`;
+ }).join('');
+
+/* Proses latar */
+const LOOPS=[
+  {h:'A. Kirim antrean transaksi',s:'Tiap 30 detik + saat online kembali',steps:[
+    {t:'dec',x:'Ada transaksi di antrean dan online?',dn:'Ya'},
+    {t:'api',x:'POST /api/PushLogHistory',s:'Batch + client_txn_id',dn:'Berhasil'},
+    {t:'proc',x:'Tandai terkirim, hapus dari antrean'}],
+    out:{l:'Gagal / offline',end:{type:'goto',x:'Coba lagi nanti (30 dtk → 5 mnt)'}}},
+  {h:'B. Heartbeat',s:'Tiap 60 detik',steps:[
+    {t:'new',x:'POST /api/heartbeat',s:'id_device, versi app, petugas, status printer, jumlah antrean',dn:''},
+    {t:'new',x:'Server simpan device.last_seen',s:'Dashboard memakai ini untuk status online'}]},
+  {h:'C. Muat ulang konfigurasi',s:'Tiap 15 menit saat idle',steps:[
+    {t:'api',x:'GET /api/GetLastValue',s:'Menu paket, timer bilas'},
+    {t:'api',x:'GET /api/profile',s:'Cek suspend'},
+    {t:'proc',x:'Perbarui cache lokal'}]},
+  {h:'D. Perbarui iklan',s:'Sekali sehari (mis. 02:00) + saat login',steps:[
+    {t:'api',x:'GET /api/GetIklan',s:'Daftar file iklan dari Setting Global'},
+    {t:'dec',x:'Daftar berbeda dari yang tersimpan?',s:'Sama → selesai, cek lagi besok',dn:'Berbeda'},
+    {t:'api',x:'Unduh file baru ke folder sementara',s:'Hanya file yang belum ada di mesin'},
+    {t:'proc',x:'Ganti daftar putar, hapus file lama',s:'Hanya bila semua unduhan berhasil'}],
+    out:{l:'Offline / unduhan gagal',end:{type:'goto',x:'Tetap putar iklan lama, coba lagi 1 jam'}}},
+];
+document.getElementById('loops').innerHTML = LOOPS.map((L,i)=>`<div class="loop flow"><h4>${L.h}<small>${L.s}</small></h4><div id="lp${i}"></div>${L.out?`<div class="sd">${exit(L.out)}</div>`:''}</div>`).join('');
+LOOPS.forEach((L,i)=>flow('lp'+i,L.steps));
+</script>
+</body>
+</html>

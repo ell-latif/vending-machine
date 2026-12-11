@@ -1,0 +1,21 @@
+{
+  "/api/state": {
+    "time": 0,
+    "up": 0,
+    "esp": "sim",
+    "link": "usb",
+    "demo": true,
+    "uiVersion": "1.0.0",
+    "tankMl": 20000,
+    "today": { "ml": 0, "money": 0, "count": 0 },
+    "pendingSync": 0,
+    "activeOrderId": null,
+    "wifiNote": "",
+    "products": [
+      { "sku": "100", "ml": 100, "price": 1000, "label": "100 ml" },
+      { "sku": "250", "ml": 250, "price": 2000, "label": "250 ml" },
+      { "sku": "500", "ml": 500, "price": 3500, "label": "500 ml" },
+      { "sku": "1000", "ml": 1000, "price": 6000, "label": "1 liter" }
+    ]
+  }
+}

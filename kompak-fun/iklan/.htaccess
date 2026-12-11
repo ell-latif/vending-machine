@@ -1,0 +1,17 @@
+DirectoryIndex index.php index.html
+Options -Indexes
+
+<IfModule mod_php.c>
+  php_value upload_max_filesize 12M
+  php_value post_max_size 16M
+  php_value memory_limit 128M
+</IfModule>
+<IfModule lsapi_module>
+  php_value upload_max_filesize 12M
+  php_value post_max_size 16M
+  php_value memory_limit 128M
+</IfModule>
+
+<Files "rahasia.php">
+  Require all denied
+</Files>

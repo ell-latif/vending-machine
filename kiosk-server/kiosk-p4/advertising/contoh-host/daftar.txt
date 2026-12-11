@@ -1,0 +1,3 @@
+# Letakkan berkas ini di http://kompak.fun/iklan/daftar.txt
+# Satu baris satu JPEG, maksimal 3. Angka di depan adalah detik (layar berganti tiap 10 detik).
+10 iklan-01.jpg

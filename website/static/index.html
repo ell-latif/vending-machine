@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laporan Mesin Air</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="login" class="login">
+    <form id="login-form" class="panel">
+      <p class="brand">Mesin Air</p>
+      <h1>Laporan</h1>
+      <p class="hint">Masukkan PIN operator. PIN awal 2580, ganti di website/config.json.</p>
+      <label>
+        PIN
+        <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" required>
+      </label>
+      <button type="submit">Masuk</button>
+      <p id="login-error" class="error" hidden></p>
+    </form>
+  </main>
+
+  <div id="desk" hidden>
+    <header class="top">
+      <div>
+        <p class="brand">Mesin Air</p>
+        <h1>Laporan harian</h1>
+      </div>
+      <div class="top-actions">
+        <p id="origin" class="origin"></p>
+        <button id="logout" type="button" class="ghost">Keluar</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <article>
+        <p>Uang masuk hari ini</p>
+        <strong id="money">Rp 0</strong>
+      </article>
+      <article>
+        <p>Menunggu bayar</p>
+        <strong id="waiting">0</strong>
+      </article>
+      <article>
+        <p>Tablet terhubung</p>
+        <strong id="machines">0</strong>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="row">
+          <h2>Tagihan</h2>
+          <button id="test-pay" type="button" class="ghost">Buat tagihan uji 100 ml</button>
+        </div>
+        <p class="hint">Tombol lunas ini untuk uji. Nanti diganti kabar dari bank QRIS.</p>
+        <div id="pending" class="list"></div>
+      </article>
+
+      <article class="panel">
+        <h2>Mesin</h2>
+        <div id="devices"></div>
+      </article>
+
+      <article class="panel">
+        <h2>Transaksi dari tablet</h2>
+        <div id="orders"></div>
+      </article>
+
+      <article class="panel">
+        <h2>Harga</h2>
+        <form id="rate" class="rate">
+          <label>Setiap (ml)<input id="rate-ml" type="number" min="1" max="1000" value="10"></label>
+          <label>Harga (Rp)<input id="rate-price" type="number" min="0" max="1000000" value="100"></label>
+          <button type="submit">Simpan tarif</button>
+        </form>
+        <p class="hint">Untuk ukuran yang diketik di tablet. 350 ml dengan Rp 100 tiap 10 ml menjadi Rp 3.500. Harga dibulatkan ke atas.</p>
+        <form id="prices"></form>
+      </article>
+
+      <article class="panel">
+        <h2>Paket tampilan tablet</h2>
+        <p id="ui-note" class="hint"></p>
+      </article>
+    </section>
+    <p id="toast" class="toast" hidden></p>
+  </div>
+  <script src="qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

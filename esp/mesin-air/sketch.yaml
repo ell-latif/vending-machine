@@ -1,0 +1,2 @@
+default_port: COM12
+default_fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,MSCOnBoot=default,DFUOnBoot=default,UploadMode=default,UploadSpeed=921600,CPUFreq=240,FlashMode=qio,FlashSize=4M,PartitionScheme=default,DebugLevel=none,PSRAM=disabled,LoopCore=1,EventsCore=1,USBMode=hwcdc,EraseFlash=none

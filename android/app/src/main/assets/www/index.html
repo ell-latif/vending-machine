@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Mesin Air</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var preview = location.protocol === "file:" || location.port === "5500" || location.port === "5501";
+      if (!preview) return;
+      var mock = {};
+      var t0 = Date.now();
+      var original = window.fetch.bind(window);
+      var ready = original("mock.json").then(function (r) { return r.json(); }).then(function (j) { mock = j || {}; }).catch(function () { mock = {}; });
+      window.fetch = function (input, init) {
+        var url = typeof input === "string" ? input : (input && input.url) || "";
+        var path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
+        if (path.charAt(0) !== "/") path = "/" + path;
+        if (path.indexOf("/api/") !== 0) return original(input, init);
+        return ready.then(function () {
+          var entry = mock[path];
+          var method = ((init && init.method) || "GET").toUpperCase();
+          if (entry == null) {
+            return new Response(method === "GET" ? "{}" : "{\"ok\":true}", { status: 200, headers: { "Content-Type": "application/json" } });
+          }
+          var copy = JSON.parse(JSON.stringify(entry));
+          if (copy && typeof copy === "object") {
+            if ("time" in copy) copy.time = Math.floor(Date.now() / 1000);
+            if ("up" in copy) copy.up = Math.floor((Date.now() - t0) / 1000);
+          }
+          return new Response(JSON.stringify(copy), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+        });
+      };
+    })();
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#f4f7f8" d="M24 4c0 0-14 16-14 26a14 14 0 0 0 28 0C38 20 24 4 24 4z"/>
+      </svg>
+      <div class="name">Mesin Air</div>
+    </div>
+    <nav>
+      <button id="navBuy" type="button" class="nav-btn on">Beli</button>
+      <button id="navMenu" type="button" class="nav-btn">Menu</button>
+    </nav>
+  </header>
+  <main id="customer">
+    <div id="boot">Menyiapkan mesin…</div>
+    <div id="flow" class="hidden">
+      <ol class="steps">
+        <li id="step1">Pilih</li>
+        <li id="step2">Bayar</li>
+        <li id="step3">Air</li>
+      </ol>
+      <div id="banner" class="banner hidden"></div>
+      <section id="screenPick">
+        <h1>Pilih ukuran</h1>
+        <p class="lead">Pilih paket, lalu bayar QRIS atau tunai (Insaf).</p>
+        <p id="opLine" class="muted">Petugas belum login</p>
+        <div class="row">
+          <button id="qrisMode" type="button" class="go slim">QRIS</button>
+          <button id="cashMode" type="button" class="ghost slim">Tunai</button>
+        </div>
+        <div id="choices" class="choices"></div>
+        <div class="custom">
+          <label class="field">Ukuran sendiri (ml)
+            <input id="customMl" type="number" inputmode="numeric" min="50" max="20000" step="50" placeholder="350">
+          </label>
+          <p id="customQuote" class="choice-price">Rp 100 tiap 50 ml</p>
+          <button id="customGo" type="button" class="go" disabled>Bayar ukuran ini</button>
+        </div>
+      </section>
+      <section id="screenPay" class="hidden">
+        <h1 id="payTitle">Bayar dengan QRIS</h1>
+        <p id="payLabel" class="lead"></p>
+        <div class="pay">
+          <div id="qrBox" class="qr"></div>
+          <div class="pay-side">
+            <div id="payAmount" class="price"></div>
+            <div id="payLeft" class="muted"></div>
+            <p id="payHint" class="lead">Pindai dengan e-wallet atau m-banking.</p>
+            <button id="cashYes" type="button" class="go hidden">Ya, uang diterima</button>
+            <button id="simPay" type="button" class="ghost hidden">Bayar uji (demo)</button>
+            <button id="cancelPay" type="button" class="ghost">Batalkan</button>
+          </div>
+        </div>
+      </section>
+      <section id="screenReady" class="hidden">
+        <h1>Pembayaran diterima</h1>
+        <p id="readyInfo" class="lead"></p>
+        <p id="readyWarn" class="warn hidden"></p>
+        <button id="dispenseBtn" type="button" class="go">Keluarkan air</button>
+      </section>
+      <section id="screenRun" class="hidden">
+        <h1>Air mengalir</h1>
+        <div id="runMl" class="hero">0 ml</div>
+        <div id="runTarget" class="muted"></div>
+        <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+      </section>
+      <section id="screenDone" class="hidden">
+        <h1>Selesai</h1>
+        <p id="doneInfo" class="lead"></p>
+        <p id="doneSim" class="muted hidden">Uang tercatat di tablet. Katup tidak digerakkan.</p>
+        <button id="ackDone" type="button" class="go">Selesai</button>
+      </section>
+      <section id="screenBad" class="hidden">
+        <h1 id="badTitle">Tidak selesai</h1>
+        <p id="badText" class="lead"></p>
+        <div class="row">
+          <button id="retryBtn" type="button" class="go hidden">Coba lagi</button>
+          <button id="ackBad" type="button" class="ghost">Kembali</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="operator" class="hidden">
+    <p class="sub" id="todayLabel"></p>
+    <div class="stats">
+      <article class="stat">
+        <div class="k">Air keluar hari ini</div>
+        <div class="v" id="outToday">0 ml</div>
+      </article>
+      <article class="stat">
+        <div class="k">Sisa air</div>
+        <div class="v" id="tank">20 L</div>
+      </article>
+      <article class="stat">
+        <div class="k">Uang hari ini</div>
+        <div class="v" id="money">Rp 0</div>
+        <div class="hint" id="salesCount"></div>
+      </article>
+    </div>
+    <div class="pills">
+      <div id="linkPill" class="pill"></div>
+      <div id="syncPill" class="pill"></div>
+    </div>
+
+    <h2>Pengaturan</h2>
+    <h3>Sambungan ESP</h3>
+    <div class="radios">
+      <label><input type="radio" name="link" value="usb" checked> Kabel USB</label>
+      <label><input type="radio" name="link" value="lan"> Wi-Fi yang sama</label>
+      <label><input type="radio" name="link" value="ap"> Hotspot ESP</label>
+    </div>
+    <p id="linkHint" class="muted">Kabel USB adalah jalur utama. Katup tetap ditutup ESP jika tablet mati.</p>
+    <div id="apFields">
+      <label class="field">SSID hotspot<input id="espSsid" type="text" autocomplete="off"></label>
+      <label class="field">Kata sandi<input id="espPassword" type="text" autocomplete="off"></label>
+    </div>
+    <div id="hostWrap">
+      <label class="field"><span id="hostLabel">Alamat ESP</span><input id="espHost" type="text" autocomplete="off"></label>
+    </div>
+    <button id="wifiBtn" type="button" class="ghost">Sambungkan ke hotspot ESP</button>
+
+    <h3>Server Insaf (handoff)</h3>
+    <p class="muted">Acuan: <code>Insaf-Kiosk-Handoff-v1.0</code>. ID perangkat, email, dan kata sandi disimpan. Logout hanya menghapus sesi; login ulang memakai data tersimpan. <strong>Muat paket</strong> menimpa daftar ukuran dari Insaf.</p>
+    <label class="field">Alamat server<input id="serverBase" type="url" placeholder="https://app.insaf.id/api" autocomplete="off"></label>
+    <label class="field">ID perangkat (id_device)<input id="deviceId" type="text" autocomplete="off"></label>
+    <label class="field">Email petugas<input id="loginEmail" type="email" autocomplete="username"></label>
+    <label class="field">Kata sandi<input id="loginPassword" type="password" autocomplete="current-password"></label>
+    <div class="row">
+      <button id="loginBtn" type="button" class="go slim">Login Insaf</button>
+      <button id="logoutBtn" type="button" class="ghost slim">Logout</button>
+      <button id="refreshCfgBtn" type="button" class="ghost slim">Muat paket</button>
+    </div>
+    <p id="loginStatus" class="muted"></p>
+    <label class="field">Token (otomatis setelah login)<input id="deviceToken" type="text" autocomplete="off"></label>
+    <label class="field">User ID<input id="userId" type="number" min="0" step="1" readonly></label>
+
+    <h3>Tarif ukuran sendiri</h3>
+    <p class="muted">Isian pembelian hanya kelipatan 50 ml. Harga dibulatkan ke atas per kelipatan. Contoh 350 ml dengan Rp 100 tiap 50 ml menjadi Rp 700.</p>
+    <div class="inline">
+      <label class="field grow">Setiap (ml)<input id="rateMl" type="number" min="50" max="1000" step="50" value="50"></label>
+      <label class="field grow">Harga (Rp)<input id="ratePrice" type="number" min="0" max="1000000" step="50"></label>
+    </div>
+
+    <h3>Ukuran tetap</h3>
+    <p class="muted">Ubah nama, liter (ml), dan harga. Tambah jenis baru bila perlu. Simpan pengaturan agar tersimpan.</p>
+    <div id="priceList"></div>
+    <button id="addProductBtn" type="button" class="ghost slim">Tambah ukuran</button>
+
+    <h3>Sisa air sekarang</h3>
+    <div class="inline">
+      <label class="field grow">Liter<input id="liters" type="number" min="0" max="500" step="0.1"></label>
+      <button id="refillBtn" type="button" class="ghost">Simpan sisa air</button>
+    </div>
+
+    <h3>PIN baru</h3>
+    <label class="field">4 angka, kosongkan jika tidak diganti<input id="newPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+
+    <h3>Tampilan</h3>
+    <p class="muted">Versi UI <strong id="uiVersion">1.0.0</strong></p>
+    <p id="updateMsg" class="muted"></p>
+    <div class="row">
+      <button id="checkUi" type="button" class="ghost">Periksa pembaruan</button>
+      <button id="installUi" type="button" class="go slim" disabled>Pasang</button>
+    </div>
+    <div class="row end">
+      <button id="saveSettings" type="button" class="go slim">Simpan pengaturan</button>
+    </div>
+  </main>
+
+  <div id="pinOverlay" class="overlay hidden">
+    <div class="sheet pin-sheet">
+      <h2>Menu</h2>
+      <p class="muted">Masukkan PIN operator</p>
+      <div id="pinDots" class="dots"></div>
+      <div class="pad" id="pinPad"></div>
+      <button id="pinClose" type="button" class="ghost wide">Tutup</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <script src="qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

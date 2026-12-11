@@ -1,0 +1,8 @@
+{
+  "sketch": "esp/mesin-air/mesin-air.ino",
+  "board": "esp32:esp32:esp32s3",
+  "port": "COM12",
+  "configuration": "CDCOnBoot=cdc,USBMode=hwcdc,UploadSpeed=921600,FlashSize=4M,PSRAM=disabled,EraseFlash=none",
+  "output": "esp/mesin-air/build",
+  "programmer": "esptool"
+}
