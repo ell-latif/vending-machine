@@ -8,7 +8,10 @@ android/.cxx/
 *.iml
 .DS_Store
 website/data/*.db
+website/data/*.db-shm
+website/data/*.db-wal
 website/data/*.zip
+**/__pycache__/
 .tools/
 kompak-fun/iklan/rahasia.php
 kompak-fun/api/paket.php
